@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17365d">
+<meta name="description" content="YAKAP Monitoring System - MOPH Balingasag">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>YAKAP Monitoring - MOPH Balingasag</title>
+<style>
+:root{--navy:#17365d;--blue:#245a91;--green:#16845b;--bg:#f3f6fa;--ink:#172536;--muted:#687789;--line:#e1e7ef;--white:#fff;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,var(--navy),#245a91);color:white;padding:18px max(16px,calc((100vw - 1120px)/2));padding-top:calc(18px + env(safe-area-inset-top));}
+.brand{font-weight:800;font-size:19px;letter-spacing:.2px}.sub{opacity:.82;font-size:12px;margin-top:3px}
+main{max-width:1120px;margin:auto;padding:16px 14px 90px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:8px 0 16px}
+button,.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer;background:var(--blue);color:#fff;font-size:14px}
+button.secondary{background:#e9eff6;color:var(--navy)}button.danger{background:#fff0ee;color:var(--red)}button:disabled{opacity:.5}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.stat{background:white;border:1px solid var(--line);border-radius:14px;padding:14px;min-height:96px}.stat small{color:var(--muted);display:block}.stat strong{font-size:27px;display:block;margin-top:5px}.stat.green strong{color:var(--green)}.stat.red strong{color:var(--red)}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:15px;margin-top:14px}.panel h2{font-size:17px;margin:0 0 12px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;background:white;font:inherit;color:var(--ink)}label{font-size:12px;font-weight:700;color:#425268;display:block;margin:0 0 5px}.field{min-width:0}.formgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}.wide{grid-column:1/-1}
+.search{max-width:320px}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:760px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:13px}th{color:#526176;background:#f8fafc;position:sticky;top:0}
+.pill{display:inline-block;border-radius:30px;padding:4px 8px;font-size:11px;font-weight:800;background:#edf2f7}.VERIFIED,.YES{background:#e5f6ed;color:#12633e}.FAILED,.NO{background:#fff0ee;color:#a52a20}.PENDING,.OTHER{background:#fff6df;color:#805b00}
+.actions{display:flex;gap:6px}.actions button{padding:7px 9px;font-size:12px}.hidden{display:none!important}.status{font-size:12px;color:var(--muted)}.notice{padding:10px 12px;border-radius:9px;background:#eef5ff;color:#214b7c;margin:10px 0;font-size:13px}.error{background:#fff0ee;color:#9d241b}.success{background:#e8f7ef;color:#12633e}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}nav button{flex:1;max-width:180px;background:white;color:#536477;padding:9px 5px}nav button.active{background:#eaf1f9;color:var(--navy)}
+.modal{position:fixed;inset:0;background:#10203388;display:flex;align-items:flex-end;justify-content:center;z-index:10;padding:12px}.modalbox{background:white;border-radius:18px 18px 12px 12px;padding:18px;width:min(720px,100%);max-height:92vh;overflow:auto}.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.modalhead h2{margin:0}.footactions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+@media(max-width:700px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:1/-1}.toolbar{align-items:stretch}.search{max-width:none;flex:1}.stat{min-height:86px;padding:12px}.stat strong{font-size:24px}}
+@media(min-width:701px){.modal{align-items:center}}
+</style>
+</head>
+<body>
+<header><div class="brand">YAKAP MONITORING</div><div class="sub">MISAMIS ORIENTAL PROVINCIAL HOSPITAL – BALINGASAG</div></header>
+<main>
+<div class="toolbar"><div><strong id="pageTitle">Dashboard</strong><div class="status" id="syncStatus">Not connected</div></div><div><button class="secondary" id="refreshBtn">↻ Refresh</button> <button id="addBtn">＋ Add Record</button></div></div>
+<div id="message" class="notice hidden"></div>
+<section id="dashboard">
+<div class="cards">
+<div class="stat"><small>Total Records</small><strong id="sTotal">0</strong></div>
+<div class="stat green"><small>PCU Verified</small><strong id="sVerified">0</strong></div>
+<div class="stat red"><small>PCU Failed</small><strong id="sFailed">0</strong></div>
+<div class="stat"><small>PCU Pending</small><strong id="sPending">0</strong></div>
+</div>
+<div class="panel"><h2>Registration Progress</h2><div style="display:flex;justify-content:space-between;gap:8px"><strong id="progressText">0%</strong><span class="status" id="targetText">Target not set</span></div><div style="height:12px;background:#e8edf3;border-radius:20px;margin-top:9px;overflow:hidden"><div id="progressBar" style="height:100%;width:0;background:#16845b;border-radius:20px"></div></div></div>
+<div class="cards" style="margin-top:12px">
+<div class="stat"><small>FPE Yes</small><strong id="fYes">0</strong></div><div class="stat"><small>FPE No</small><strong id="fNo">0</strong></div><div class="stat"><small>Empanelled Yes</small><strong id="eYes">0</strong></div><div class="stat"><small>Empanelled No</small><strong id="eNo">0</strong></div>
+</div>
+<div class="panel"><h2>Recent Records</h2><div class="tablewrap"><table><thead><tr><th>Name</th><th>PCU</th><th>FPE</th><th>Empanelment</th></tr></thead><tbody id="recentBody"></tbody></table></div></div>
+</section>
+<section id="records" class="hidden">
+<div class="panel"><div class="section-head"><h2>Patient Monitoring Records</h2><input class="search" id="searchBox" placeholder="Search name or barangay"></div><div class="tablewrap"><table><thead><tr><th>Name</th><th>Barangay</th><th>PCU</th><th>FPE</th><th>Empanelment</th><th>Actions</th></tr></thead><tbody id="recordsBody"></tbody></table></div><div class="status" id="recordCount"></div></div>
+</section>
+<section id="reports" class="hidden">
+<div class="panel"><h2>Monitoring Summary</h2><div id="reportSummary"></div><div class="footactions"><button class="secondary" id="csvBtn">Export CSV</button><button id="printBtn">Print Report</button></div></div>
+</section>
+</main>
+<nav><button class="active" data-tab="dashboard">▦<br>Dashboard</button><button data-tab="records">☷<br>Records</button><button data-tab="reports">▤<br>Reports</button></nav>
+<div id="recordModal" class="modal hidden"><div class="modalbox">
+<div class="modalhead"><h2 id="modalTitle">Add Record</h2><button class="secondary" id="closeModal">✕</button></div>
+<form id="recordForm"><input type="hidden" id="fId">
+<div class="formgrid">
+<div class="field"><label>LAST NAME *</label><input id="fLast" required></div><div class="field"><label>FIRST NAME *</label><input id="fFirst" required></div><div class="field"><label>MIDDLE NAME</label><input id="fMiddle"></div>
+<div class="field"><label>SEX</label><select id="fSex"><option value="">Select</option><option>Male</option><option>Female</option></select></div><div class="field"><label>BIRTHDATE</label><input id="fBirth" type="date"></div><div class="field"><label>CONTACT NUMBER</label><input id="fContact" inputmode="tel"></div>
+<div class="field"><label>BARANGAY</label><input id="fBarangay"></div><div class="field"><label>PCU STATUS</label><select id="fPcu"><option>VERIFIED</option><option>FAILED</option><option selected>PENDING</option></select></div><div class="field"><label>FPE</label><select id="fFpe"><option>YES</option><option>NO</option><option selected>OTHER</option></select></div>
+<div class="field"><label>EMPANELMENT</label><select id="fEmp"><option>YES</option><option>NO</option><option selected>OTHER</option></select></div><div class="field wide"><label>REMARKS</label><textarea id="fRemarks" rows="2"></textarea></div>
+</div><div class="footactions"><button type="button" class="secondary" id="cancelBtn">Cancel</button><button id="saveBtn">Save Record</button></div>
+</form></div></div>
+<script>
+/* Paste the deployed Apps Script Web App URL below. */
+const API_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
+let records = [], currentTab = 'dashboard', busy = false;
+const $ = id => document.getElementById(id);
+function msg(text, type='notice'){ $('message').textContent=text; $('message').className='notice '+type; $('message').classList.remove('hidden'); }
+function hideMsg(){ $('message').classList.add('hidden'); }
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fullName(r){return [r.lastName,r.firstName,r.middleName].filter(Boolean).join(', ');}
+function pill(v){const x=String(v||'OTHER').toUpperCase();return `<span class="pill ${x}">${esc(x)}</span>`;}
+function jsonp(params){
+ return new Promise((resolve,reject)=>{
+  if(API_URL.includes('PASTE_YOUR')) return reject(new Error('Set API_URL in index.html first.'));
+  const cb='yakapCb'+Date.now()+Math.floor(Math.random()*10000);
+  const script=document.createElement('script'); const timer=setTimeout(()=>{cleanup();reject(new Error('Connection timed out. Check deployment URL and access permissions.'));},20000);
+  function cleanup(){clearTimeout(timer);delete window[cb];script.remove();}
+  window[cb]=data=>{cleanup();resolve(data);};
+  script.onerror=()=>{cleanup();reject(new Error('Could not connect to Google Apps Script.'));};
+  script.src=API_URL+'?'+new URLSearchParams({...params,callback:cb}).toString();document.body.appendChild(script);
+ });
+}
+async function post(action,record){
+ // JSONP keeps the browser request compatible with Apps Script's cross-origin endpoint.
+ return jsonp({action,record:JSON.stringify(record)});
+}
+async function load(){
+ if(busy)return;busy=true;$('syncStatus').textContent='Synchronizing…';hideMsg();
+ try{const data=await jsonp({action:'list'});if(!data.ok)throw new Error(data.error);records=data.records||[];render();$('syncStatus').textContent='Synced • '+new Date().toLocaleTimeString();}
+ catch(e){$('syncStatus').textContent='Connection error';msg(e.message,'error');}
+ finally{busy=false;}
+}
+async function stats(){
+ try{const d=await jsonp({action:'stats'});if(!d.ok)throw new Error(d.error);const s=d.stats;
+ $('sTotal').textContent=s.total;$('sVerified').textContent=s.pcuVerified;$('sFailed').textContent=s.pcuFailed;$('sPending').textContent=s.pcuPending;
+ $('fYes').textContent=s.fpeYes;$('fNo').textContent=s.fpeNo;$('eYes').textContent=s.empYes;$('eNo').textContent=s.empNo;
+ $('progressText').textContent=s.percentage.toFixed(1)+'%';$('targetText').textContent=s.target?'Target: '+s.target:'Target not set in SETTINGS';$('progressBar').style.width=s.percentage+'%';
+ $('reportSummary').innerHTML=`<p><b>Total records:</b> ${s.total}</p><p><b>PCU:</b> Verified ${s.pcuVerified} • Failed ${s.pcuFailed} • Pending ${s.pcuPending}</p><p><b>FPE:</b> Yes ${s.fpeYes} • No ${s.fpeNo} • Other ${s.fpeOther}</p><p><b>Empanelment:</b> Yes ${s.empYes} • No ${s.empNo} • Other ${s.empOther}</p><p><b>Registration progress:</b> ${s.percentage.toFixed(1)}%</p>`;
+ }catch(e){msg(e.message,'error');}
+}
+function render(){
+ const recent=records.slice(-8).reverse();
+ $('recentBody').innerHTML=recent.map(r=>`<tr><td>${esc(fullName(r))}</td><td>${pill(r.pcu)}</td><td>${pill(r.fpe)}</td><td>${pill(r.empanelment)}</td></tr>`).join('')||'<tr><td colspan="4">No records yet.</td></tr>';
+ filterRecords();stats();
+}
+function filterRecords(){
+ const q=($('searchBox').value||'').toLowerCase();
+ const rows=records.filter(r=>[fullName(r),r.barangay,r.contact].join(' ').toLowerCase().includes(q));
+ $('recordsBody').innerHTML=rows.map(r=>`<tr><td><b>${esc(fullName(r))}</b><br><span class="status">${esc(r.contact||'')}</span></td><td>${esc(r.barangay)}</td><td>${pill(r.pcu)}</td><td>${pill(r.fpe)}</td><td>${pill(r.empanelment)}</td><td><div class="actions"><button class="secondary" onclick="editRecord('${esc(r.id)}')">Edit</button><button class="danger" onclick="removeRecord('${esc(r.id)}')">Delete</button></div></td></tr>`).join('')||'<tr><td colspan="6">No matching records.</td></tr>';
+ $('recordCount').textContent=rows.length+' record(s)';
+}
+function showTab(tab){
+ currentTab=tab;['dashboard','records','reports'].forEach(x=>$(x).classList.toggle('hidden',x!==tab));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ $('pageTitle').textContent=tab[0].toUpperCase()+tab.slice(1);
+ if(tab==='records')filterRecords();
+}
+function openForm(r){
+ $('recordForm').reset();$('fId').value=r?.id||'';$('modalTitle').textContent=r?'Edit Record':'Add Record';
+ $('fLast').value=r?.lastName||'';$('fFirst').value=r?.firstName||'';$('fMiddle').value=r?.middleName||'';
+ $('fSex').value=r?.sex||'';$('fBirth').value=r?.birthdate||'';$('fContact').value=r?.contact||'';
+ $('fBarangay').value=r?.barangay||'';$('fPcu').value=r?.pcu||'PENDING';$('fFpe').value=r?.fpe||'OTHER';
+ $('fEmp').value=r?.empanelment||'OTHER';$('fRemarks').value=r?.remarks||'';
+ $('recordModal').classList.remove('hidden');
+}
+window.editRecord=id=>{const r=records.find(x=>x.id===id);if(r)openForm(r);};
+window.removeRecord=async id=>{if(!confirm('Delete this record permanently?'))return;try{const d=await post('delete',{id});if(!d.ok)throw new Error(d.error);msg('Record deleted.','success');await load();}catch(e){msg(e.message,'error');}};
+$('recordForm').addEventListener('submit',async e=>{
+ e.preventDefault();const record={id:$('fId').value,lastName:$('fLast').value,firstName:$('fFirst').value,middleName:$('fMiddle').value,sex:$('fSex').value,birthdate:$('fBirth').value,contact:$('fContact').value,barangay:$('fBarangay').value,pcu:$('fPcu').value,fpe:$('fFpe').value,empanelment:$('fEmp').value,remarks:$('fRemarks').value};
+ $('saveBtn').disabled=true;
+ try{const d=await post(record.id?'update':'create',record);if(!d.ok)throw new Error(d.error);$('recordModal').classList.add('hidden');msg('Record saved successfully.','success');await load();}
+ catch(err){msg(err.message,'error');}finally{$('saveBtn').disabled=false;}
+});
+$('addBtn').onclick=()=>openForm();$('closeModal').onclick=$('cancelBtn').onclick=()=>$('recordModal').classList.add('hidden');
+$('refreshBtn').onclick=load;$('searchBox').oninput=filterRecords;
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$('csvBtn').onclick=()=>{
+ const headers=['Last Name','First Name','Middle Name','Sex','Birthdate','Contact','Barangay','PCU','FPE','Empanelment','Remarks'];
+ const keys=['lastName','firstName','middleName','sex','birthdate','contact','barangay','pcu','fpe','empanelment','remarks'];
+ const csv=[headers,...records.map(r=>keys.map(k=>String(r[k]||'').replace(/"/g,'""')))].map(row=>row.map(v=>'"'+v+'"').join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='YAKAP_Monitoring_Report.csv';a.click();URL.revokeObjectURL(a.href);
+};
+$('printBtn').onclick=()=>window.print();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+load();
+</script>
+</body></html>

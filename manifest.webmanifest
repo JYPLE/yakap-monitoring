@@ -1,0 +1,17 @@
+{
+  "name": "YAKAP Monitoring - MOPH Balingasag",
+  "short_name": "YAKAP Monitor",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#17365d",
+  "description": "YAKAP monitoring application for MOPH Balingasag",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
