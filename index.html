@@ -233,7 +233,7 @@
             <th>TRANSACTION NUMBER</th>
             <th>TRANSACTION DATE</th>
             <th>YAKAP EMPANELMENT SLIP</th>
-            <th class="no-print">Actions</th>
+            <!-- <th class="no-print">Actions</th> -->
           </tr>
         </thead>
         <tbody id="recordsBody">
@@ -443,8 +443,8 @@ function renderTable() {
         <td>${statusHTML(r.empanelmentSlip)}</td>
         <td class="no-print">
           <div class="actions">
-            <button onclick="editRecord(${Number(r.rowNumber)})">Edit</button>
-            <button class="red" onclick="deleteRecord(${Number(r.rowNumber)})">Delete</button>
+            // <button onclick="editRecord(${Number(r.rowNumber)})">Edit</button>
+            // <button class="red" onclick="deleteRecord(${Number(r.rowNumber)})">Delete</button>
           </div>
         </td>
       </tr>
