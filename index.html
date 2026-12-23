@@ -8,6 +8,7 @@
 <meta name="description" content="YAKAP Monitoring System - MOPH Balingasag">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <title>YAKAP Monitoring - MOPH Balingasag</title>
 
 <style>
@@ -27,17 +28,18 @@
 body{
  margin:0;
  background:var(--bg);
- font:14px system-ui,Arial,sans-serif;
+ font:14px system-ui,-apple-system,Segoe UI,sans-serif;
  color:var(--ink);
 }
 
 header{
  background:linear-gradient(120deg,var(--navy),#245a91);
  color:white;
- padding:20px;
+ padding:20px max(16px,calc((100vw - 1400px)/2));
+ padding-top:calc(20px + env(safe-area-inset-top));
 }
 
-.brand{font-size:21px;font-weight:800}
+.brand{font-weight:800;font-size:21px}
 .sub{opacity:.85;font-size:12px;margin-top:4px}
 
 main{
@@ -59,7 +61,7 @@ button{
 
 button.secondary{background:#e9eff6;color:var(--navy)}
 button.danger{background:#fff0ee;color:var(--red)}
-button:disabled{opacity:.5}
+button:disabled{opacity:.5;cursor:not-allowed}
 
 .toolbar{
  display:flex;
@@ -112,7 +114,7 @@ button:disabled{opacity:.5}
  gap:10px;
 }
 
-.search{max-width:380px}
+.search{max-width:400px}
 
 .tablewrap{
  overflow:auto;
@@ -130,6 +132,7 @@ th,td{
  padding:11px 9px;
  border-bottom:1px solid var(--line);
  font-size:12px;
+ white-space:nowrap;
 }
 
 th{
@@ -217,7 +220,6 @@ label{
 .success{background:#e8f7ef;color:#12633e}
 
 .status{font-size:11px;color:var(--muted)}
-
 .hidden{display:none!important}
 
 nav{
@@ -230,7 +232,7 @@ nav{
  display:flex;
  justify-content:center;
  gap:6px;
- padding:8px;
+ padding:8px 10px calc(8px + env(safe-area-inset-bottom));
  z-index:5;
 }
 
@@ -315,7 +317,7 @@ nav button.active{
  .panel{border:0}
  .tablewrap{overflow:visible}
  table{min-width:0}
- th,td{font-size:8px;padding:5px}
+ th,td{font-size:7px;padding:5px}
 }
 </style>
 </head>
@@ -374,7 +376,7 @@ nav button.active{
  <div class="panel">
   <h2>Registration Progress</h2>
 
-  <div style="display:flex;justify-content:space-between">
+  <div style="display:flex;justify-content:space-between;gap:8px">
    <strong id="progressText">0%</strong>
    <span class="status" id="targetText">Target not set</span>
   </div>
@@ -396,20 +398,21 @@ nav button.active{
    <strong id="fNo">0</strong>
   </div>
 
-  <div class="stat">
-   <small>With Transaction Number</small>
-   <strong id="withTransaction">0</strong>
+  <div class="stat green">
+   <small>Empanelment Slip Yes</small>
+   <strong id="slipYes">0</strong>
   </div>
 
-  <div class="stat green">
-   <small>With Empanelment Slip</small>
-   <strong id="withSlip">0</strong>
+  <div class="stat red">
+   <small>Empanelment Slip No</small>
+   <strong id="slipNo">0</strong>
   </div>
 
  </div>
 
  <div class="panel">
   <h2>Recent Records</h2>
+
   <div class="tablewrap">
    <table>
     <thead>
@@ -420,8 +423,10 @@ nav button.active{
       <th>PCU STATUS</th>
       <th>FPE</th>
       <th>TRANSACTION NUMBER</th>
+      <th>YAKAP EMPANELMENT SLIP</th>
      </tr>
     </thead>
+
     <tbody id="recentBody"></tbody>
    </table>
   </div>
@@ -437,13 +442,14 @@ nav button.active{
 
   <div class="section-head">
    <h2>YAKAP Empanelment Records</h2>
+
    <input class="search" id="searchBox"
     placeholder="Search PIN, name or transaction number">
   </div>
 
   <div class="tablewrap">
 
-   <table id="recordsTable">
+   <table>
 
     <thead>
      <tr>
@@ -499,7 +505,7 @@ nav button.active{
  <button data-tab="reports">▤<br>Reports</button>
 </nav>
 
-<!-- ADD / EDIT MODAL -->
+<!-- ADD / EDIT FORM -->
 
 <div id="recordModal" class="modal hidden">
 
@@ -581,9 +587,12 @@ nav button.active{
      <input id="fTransactionDate" type="date">
     </div>
 
-    <div class="field wide">
+    <div class="field">
      <label>YAKAP EMPANELMENT SLIP</label>
-     <input id="fSlip" placeholder="Paste Google Drive or slip URL">
+     <select id="fSlip">
+      <option value="NO" selected>NO</option>
+      <option value="YES">YES</option>
+     </select>
     </div>
 
    </div>
@@ -601,7 +610,10 @@ nav button.active{
 
 <script>
 
-/* YOUR DEPLOYED APPS SCRIPT WEB APP URL */
+/************************************************************
+ * APPS SCRIPT WEB APP URL
+ ************************************************************/
+
 const API_URL =
 'https://script.google.com/macros/s/AKfycbwx_95fZJq5EtDEO5quxUKRIS6aPysIRSQUU5qaKIecTRgTuchGGjr6Yj3PhE5I8dNk/exec';
 
@@ -611,9 +623,14 @@ let busy = false;
 
 const $ = id => document.getElementById(id);
 
+/************************************************************
+ * MESSAGES
+ ************************************************************/
+
 function msg(text,type='notice'){
  $('message').textContent=text;
  $('message').className='notice '+type;
+ $('message').classList.remove('hidden');
 }
 
 function hideMsg(){
@@ -635,6 +652,10 @@ function pill(v){
  return `<span class="pill ${esc(x)}">${esc(x)}</span>`;
 }
 
+/************************************************************
+ * JSONP CONNECTION
+ ************************************************************/
+
 function jsonp(params){
 
  return new Promise((resolve,reject)=>{
@@ -646,7 +667,9 @@ function jsonp(params){
 
   const timer=setTimeout(()=>{
    cleanup();
-   reject(new Error('Connection timed out. Check deployment URL and permissions.'));
+   reject(new Error(
+    'Connection timed out. Check deployment URL and access permissions.'
+   ));
   },20000);
 
   function cleanup(){
@@ -662,11 +685,16 @@ function jsonp(params){
 
   script.onerror=()=>{
    cleanup();
-   reject(new Error('Could not connect to Google Apps Script.'));
+   reject(new Error(
+    'Could not connect to Google Apps Script.'
+   ));
   };
 
   script.src=API_URL+'?'+
-   new URLSearchParams({...params,callback:cb}).toString();
+   new URLSearchParams({
+    ...params,
+    callback:cb
+   }).toString();
 
   document.body.appendChild(script);
 
@@ -681,12 +709,18 @@ async function post(action,record){
  });
 }
 
+/************************************************************
+ * LOAD RECORDS
+ ************************************************************/
+
 async function load(){
 
  if(busy)return;
 
  busy=true;
+
  $('syncStatus').textContent='Synchronizing...';
+
  hideMsg();
 
  try{
@@ -705,13 +739,20 @@ async function load(){
  }catch(e){
 
   $('syncStatus').textContent='Connection error';
+
   msg(e.message,'error');
 
  }finally{
+
   busy=false;
+
  }
 
 }
+
+/************************************************************
+ * DASHBOARD STATISTICS
+ ************************************************************/
 
 async function stats(){
 
@@ -731,8 +772,8 @@ async function stats(){
   $('fYes').textContent=s.fpeYes;
   $('fNo').textContent=s.fpeNo;
 
-  $('withTransaction').textContent=s.withTransaction;
-  $('withSlip').textContent=s.withSlip;
+  $('slipYes').textContent=s.slipYes;
+  $('slipNo').textContent=s.slipNo;
 
   $('progressText').textContent=
    s.percentage.toFixed(1)+'%';
@@ -740,26 +781,34 @@ async function stats(){
   $('targetText').textContent=
    s.target?'Target: '+s.target:'Target not set';
 
-  $('progressBar').style.width=s.percentage+'%';
+  $('progressBar').style.width=
+   s.percentage+'%';
 
   $('reportSummary').innerHTML=`
-   <p><b>Total records:</b> ${s.total}</p>
+   <p><b>Total Records:</b> ${s.total}</p>
    <p><b>PCU Verified:</b> ${s.pcuVerified}</p>
    <p><b>PCU Failed:</b> ${s.pcuFailed}</p>
    <p><b>PCU Pending:</b> ${s.pcuPending}</p>
-   <p><b>FPE Yes:</b> ${s.fpeYes}</p>
-   <p><b>FPE No:</b> ${s.fpeNo}</p>
-   <p><b>FPE Other:</b> ${s.fpeOther}</p>
+   <p><b>FPE YES:</b> ${s.fpeYes}</p>
+   <p><b>FPE NO:</b> ${s.fpeNo}</p>
+   <p><b>FPE OTHER:</b> ${s.fpeOther}</p>
+   <p><b>Empanelment Slip YES:</b> ${s.slipYes}</p>
+   <p><b>Empanelment Slip NO:</b> ${s.slipNo}</p>
    <p><b>With Transaction Number:</b> ${s.withTransaction}</p>
-   <p><b>With Empanelment Slip:</b> ${s.withSlip}</p>
    <p><b>Registration Progress:</b> ${s.percentage.toFixed(1)}%</p>
   `;
 
  }catch(e){
+
   msg(e.message,'error');
+
  }
 
 }
+
+/************************************************************
+ * DISPLAY RECORDS
+ ************************************************************/
 
 function render(){
 
@@ -773,18 +822,23 @@ function render(){
    <td>${pill(r.pcu)}</td>
    <td>${pill(r.fpe)}</td>
    <td>${esc(r.transactionNumber)}</td>
+   <td>${pill(r.empanelmentSlip)}</td>
   </tr>
  `).join('')||
- '<tr><td colspan="6">No records yet.</td></tr>';
+ '<tr><td colspan="7">No records yet.</td></tr>';
 
  filterRecords();
  stats();
 
 }
 
+/************************************************************
+ * SEARCH AND TABLE
+ ************************************************************/
+
 function filterRecords(){
 
- const q=$('searchBox').value.toLowerCase();
+ const q=$('searchBox').value.trim().toLowerCase();
 
  const rows=records.filter(r=>[
   r.pin,
@@ -792,10 +846,12 @@ function filterRecords(){
   r.firstName,
   r.middleName,
   r.suffix,
+  r.birthdate,
+  r.pcu,
+  r.fpe,
   r.transactionNumber,
   r.transactionDate,
-  r.pcu,
-  r.fpe
+  r.empanelmentSlip
  ].join(' ').toLowerCase().includes(q));
 
  $('recordsBody').innerHTML=rows.map(r=>`
@@ -812,21 +868,21 @@ function filterRecords(){
    <td>${pill(r.fpe)}</td>
    <td>${esc(r.transactionNumber)}</td>
    <td>${esc(r.transactionDate)}</td>
-
-   <td>
-    ${r.empanelmentSlip
-     ? `<a href="${safeUrl(r.empanelmentSlip)}"
-          target="_blank" rel="noopener noreferrer">View Slip</a>`
-     : '—'}
-   </td>
+   <td>${pill(r.empanelmentSlip)}</td>
 
    <td>
     <div class="actions">
+
      <button class="secondary"
-      onclick="editRecord('${esc(r.pin)}')">Edit</button>
+      onclick="editRecord('${esc(r.pin)}')">
+      Edit
+     </button>
 
      <button class="danger"
-      onclick="removeRecord('${esc(r.pin)}')">Delete</button>
+      onclick="removeRecord('${esc(r.pin)}')">
+      Delete
+     </button>
+
     </div>
    </td>
 
@@ -840,16 +896,9 @@ function filterRecords(){
 
 }
 
-function safeUrl(value){
- try{
-  const u=new URL(value,window.location.href);
-  return ['https:','http:'].includes(u.protocol)
-   ? esc(u.href)
-   : '#';
- }catch(e){
-  return '#';
- }
-}
+/************************************************************
+ * NAVIGATION
+ ************************************************************/
 
 function showTab(tab){
 
@@ -870,11 +919,16 @@ function showTab(tab){
 
 }
 
+/************************************************************
+ * ADD / EDIT FORM
+ ************************************************************/
+
 function openForm(r){
 
  $('recordForm').reset();
 
  $('fOriginalPin').value=r?.pin||'';
+
  $('modalTitle').textContent=
   r?'Edit Record':'Add Record';
 
@@ -895,16 +949,23 @@ function openForm(r){
   r?.transactionDate||'';
 
  $('fSlip').value=
-  r?.empanelmentSlip||'';
+  r?.empanelmentSlip||'NO';
 
  $('recordModal').classList.remove('hidden');
 
 }
 
 window.editRecord=pin=>{
+
  const r=records.find(x=>x.pin===pin);
+
  if(r)openForm(r);
+
 };
+
+/************************************************************
+ * DELETE RECORD
+ ************************************************************/
 
 window.removeRecord=async pin=>{
 
@@ -921,10 +982,16 @@ window.removeRecord=async pin=>{
   await load();
 
  }catch(e){
+
   msg(e.message,'error');
+
  }
 
 };
+
+/************************************************************
+ * SAVE RECORD
+ ************************************************************/
 
 $('recordForm').addEventListener('submit',async e=>{
 
@@ -936,9 +1003,9 @@ $('recordForm').addEventListener('submit',async e=>{
 
   pin:$('fPin').value.trim(),
 
-  lastName:$('fLast').value,
-  firstName:$('fFirst').value,
-  middleName:$('fMiddle').value,
+  lastName:$('fLast').value.trim(),
+  firstName:$('fFirst').value.trim(),
+  middleName:$('fMiddle').value.trim(),
   suffix:$('fSuffix').value,
 
   birthdate:$('fBirth').value,
@@ -946,10 +1013,14 @@ $('recordForm').addEventListener('submit',async e=>{
   pcu:$('fPcu').value,
   fpe:$('fFpe').value,
 
-  transactionNumber:$('fTransaction').value,
-  transactionDate:$('fTransactionDate').value,
+  transactionNumber:
+   $('fTransaction').value.trim(),
 
-  empanelmentSlip:$('fSlip').value.trim()
+  transactionDate:
+   $('fTransactionDate').value,
+
+  empanelmentSlip:
+   $('fSlip').value
 
  };
 
@@ -957,7 +1028,9 @@ $('recordForm').addEventListener('submit',async e=>{
 
  try{
 
-  const action=record.originalPin?'update':'create';
+  const action=record.originalPin
+   ?'update'
+   :'create';
 
   const d=await post(action,record);
 
@@ -981,6 +1054,10 @@ $('recordForm').addEventListener('submit',async e=>{
 
 });
 
+/************************************************************
+ * BUTTONS
+ ************************************************************/
+
 $('addBtn').onclick=()=>openForm();
 
 $('closeModal').onclick=
@@ -994,6 +1071,10 @@ $('searchBox').oninput=filterRecords;
 document.querySelectorAll('nav button').forEach(b=>{
  b.onclick=()=>showTab(b.dataset.tab);
 });
+
+/************************************************************
+ * CSV EXPORT
+ ************************************************************/
 
 $('csvBtn').onclick=()=>{
 
@@ -1045,13 +1126,31 @@ $('csvBtn').onclick=()=>{
 
 };
 
+/************************************************************
+ * PRINT
+ ************************************************************/
+
 $('printBtn').onclick=()=>window.print();
 
+/************************************************************
+ * PWA SERVICE WORKER
+ ************************************************************/
+
 if('serviceWorker' in navigator){
+
  window.addEventListener('load',()=>{
-  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+  navigator.serviceWorker
+   .register('./sw.js')
+   .catch(err=>console.log('Service worker:',err));
+
  });
+
 }
+
+/************************************************************
+ * INITIAL LOAD
+ ************************************************************/
 
 load();
 
