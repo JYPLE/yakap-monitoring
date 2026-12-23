@@ -2,1158 +2,808 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#17365d">
-<meta name="description" content="YAKAP Monitoring System - MOPH Balingasag">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
-<title>YAKAP Monitoring - MOPH Balingasag</title>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17365d">
 
-<style>
-:root{
- --navy:#17365d;
- --blue:#245a91;
- --green:#16845b;
- --bg:#f3f6fa;
- --ink:#172536;
- --muted:#687789;
- --line:#e1e7ef;
- --red:#b42318;
-}
+  <title>YAKAP Monitoring System</title>
 
-*{box-sizing:border-box}
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg">
 
-body{
- margin:0;
- background:var(--bg);
- font:14px system-ui,-apple-system,Segoe UI,sans-serif;
- color:var(--ink);
-}
+  <style>
+    :root {
+      --navy: #17365d;
+      --blue: #245a91;
+      --green: #16834a;
+      --red: #c0392b;
+      --orange: #d97706;
+      --bg: #f3f6fa;
+      --border: #dce3ec;
+      --text: #263445;
+    }
 
-header{
- background:linear-gradient(120deg,var(--navy),#245a91);
- color:white;
- padding:20px max(16px,calc((100vw - 1400px)/2));
- padding-top:calc(20px + env(safe-area-inset-top));
-}
+    * { box-sizing: border-box; }
 
-.brand{font-weight:800;font-size:21px}
-.sub{opacity:.85;font-size:12px;margin-top:4px}
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, sans-serif;
+    }
 
-main{
- max-width:1400px;
- margin:auto;
- padding:16px 14px 90px;
-}
+    header {
+      background: var(--navy);
+      color: white;
+      padding: 22px;
+    }
 
-button{
- border:0;
- border-radius:9px;
- padding:11px 14px;
- font-weight:700;
- cursor:pointer;
- background:var(--blue);
- color:white;
- font-size:13px;
-}
+    header h1 { margin: 0 0 6px; font-size: 25px; }
+    header p { margin: 0; opacity: .9; }
 
-button.secondary{background:#e9eff6;color:var(--navy)}
-button.danger{background:#fff0ee;color:var(--red)}
-button:disabled{opacity:.5;cursor:not-allowed}
+    main {
+      max-width: 1500px;
+      margin: auto;
+      padding: 20px;
+    }
 
-.toolbar{
- display:flex;
- justify-content:space-between;
- align-items:center;
- flex-wrap:wrap;
- gap:10px;
- margin:8px 0 16px;
-}
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
 
-.cards{
- display:grid;
- grid-template-columns:repeat(4,minmax(0,1fr));
- gap:10px;
-}
+    button {
+      border: 0;
+      border-radius: 7px;
+      padding: 11px 16px;
+      color: white;
+      background: var(--blue);
+      cursor: pointer;
+      font-weight: bold;
+    }
 
-.stat{
- background:white;
- border:1px solid var(--line);
- border-radius:13px;
- padding:15px;
- min-height:95px;
-}
+    button:hover { opacity: .88; }
+    button.green { background: var(--green); }
+    button.red { background: var(--red); }
+    button.orange { background: var(--orange); }
+    button.gray { background: #64748b; }
 
-.stat small{color:var(--muted)}
-.stat strong{
- display:block;
- font-size:27px;
- margin-top:6px;
-}
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 13px;
+      margin-bottom: 20px;
+    }
 
-.green strong{color:var(--green)}
-.red strong{color:var(--red)}
+    .card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 17px;
+      box-shadow: 0 2px 5px #00000008;
+    }
 
-.panel{
- background:white;
- border:1px solid var(--line);
- border-radius:13px;
- padding:15px;
- margin-top:14px;
-}
+    .card small { color: #64748b; display: block; }
+    .card strong {
+      display: block;
+      font-size: 27px;
+      margin-top: 8px;
+    }
 
-.panel h2{font-size:17px;margin:0 0 14px}
+    .panel {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
 
-.section-head{
- display:flex;
- justify-content:space-between;
- align-items:center;
- flex-wrap:wrap;
- gap:10px;
-}
+    .panel h2 { margin: 0 0 15px; font-size: 19px; }
 
-.search{max-width:400px}
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
 
-.tablewrap{
- overflow:auto;
- width:100%;
-}
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: white;
+      font-size: 14px;
+    }
 
-table{
- border-collapse:collapse;
- width:100%;
- min-width:1250px;
-}
+    .search-row input {
+      flex: 1;
+      min-width: 220px;
+    }
 
-th,td{
- text-align:center;
- padding:11px 9px;
- border-bottom:1px solid var(--line);
- font-size:12px;
- white-space:nowrap;
-}
+    .table-wrap {
+      overflow-x: auto;
+      width: 100%;
+    }
 
-th{
- background:#edf2f8;
- color:var(--navy);
- position:sticky;
- top:0;
- font-weight:800;
-}
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1100px;
+      font-size: 13px;
+    }
 
-td:nth-child(2),
-td:nth-child(3),
-td:nth-child(4){text-align:left}
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
 
-.pill{
- display:inline-block;
- border-radius:20px;
- padding:5px 9px;
- font-size:10px;
- font-weight:800;
-}
+    th {
+      background: #edf2f8;
+      color: var(--navy);
+      position: sticky;
+      top: 0;
+    }
 
-.VERIFIED,.YES{
- background:#e5f6ed;
- color:#12633e;
-}
+    .status {
+      display: inline-block;
+      padding: 5px 9px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: bold;
+    }
 
-.FAILED,.NO{
- background:#fff0ee;
- color:#a52a20;
-}
+    .yes { background: #dcfce7; color: #166534; }
+    .no { background: #fee2e2; color: #991b1b; }
+    .pending { background: #fef3c7; color: #92400e; }
+    .empty { background: #e2e8f0; color: #475569; }
 
-.PENDING,.OTHER{
- background:#fff6df;
- color:#805b00;
-}
+    .actions { display: flex; gap: 5px; }
+    .actions button { padding: 7px 9px; font-size: 11px; }
 
-.actions{
- display:flex;
- gap:5px;
- justify-content:center;
-}
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #0009;
+      z-index: 10;
+      padding: 15px;
+      overflow-y: auto;
+    }
 
-.actions button{
- padding:7px 9px;
- font-size:11px;
-}
+    .modal-content {
+      background: white;
+      width: min(750px, 100%);
+      margin: 20px auto;
+      border-radius: 12px;
+      padding: 22px;
+    }
 
-input,select,textarea{
- width:100%;
- padding:11px;
- border:1px solid #cbd5e1;
- border-radius:8px;
- background:white;
- font:inherit;
- color:var(--ink);
-}
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 13px;
+    }
 
-label{
- font-size:11px;
- font-weight:800;
- color:#425268;
- display:block;
- margin-bottom:5px;
-}
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
 
-.formgrid{
- display:grid;
- grid-template-columns:repeat(3,minmax(0,1fr));
- gap:12px;
-}
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 20px;
+    }
 
-.field{min-width:0}
-.wide{grid-column:1/-1}
+    #message {
+      display: none;
+      padding: 12px;
+      margin-bottom: 15px;
+      border-radius: 7px;
+    }
 
-.notice{
- padding:11px;
- border-radius:9px;
- background:#eef5ff;
- color:#214b7c;
- margin:10px 0;
-}
+    #message.success { display: block; background: #dcfce7; color: #166534; }
+    #message.error { display: block; background: #fee2e2; color: #991b1b; }
 
-.error{background:#fff0ee;color:#9d241b}
-.success{background:#e8f7ef;color:#12633e}
+    .muted { color: #64748b; font-size: 12px; }
 
-.status{font-size:11px;color:var(--muted)}
-.hidden{display:none!important}
+    @media(max-width:600px) {
+      main { padding: 12px; }
+      header { padding: 18px; }
+      header h1 { font-size: 20px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .toolbar button { flex: 1; }
+    }
 
-nav{
- position:fixed;
- bottom:0;
- left:0;
- right:0;
- background:white;
- border-top:1px solid var(--line);
- display:flex;
- justify-content:center;
- gap:6px;
- padding:8px 10px calc(8px + env(safe-area-inset-bottom));
- z-index:5;
-}
-
-nav button{
- flex:1;
- max-width:180px;
- background:white;
- color:#536477;
-}
-
-nav button.active{
- background:#eaf1f9;
- color:var(--navy);
-}
-
-.modal{
- position:fixed;
- inset:0;
- background:#10203399;
- display:flex;
- align-items:center;
- justify-content:center;
- z-index:10;
- padding:12px;
-}
-
-.modalbox{
- background:white;
- border-radius:15px;
- padding:18px;
- width:min(850px,100%);
- max-height:94vh;
- overflow:auto;
-}
-
-.modalhead{
- display:flex;
- justify-content:space-between;
- align-items:center;
- margin-bottom:15px;
-}
-
-.modalhead h2{margin:0;font-size:18px}
-
-.footactions{
- display:flex;
- justify-content:flex-end;
- gap:8px;
- margin-top:18px;
-}
-
-.progress{
- height:12px;
- background:#e8edf3;
- border-radius:20px;
- overflow:hidden;
- margin-top:9px;
-}
-
-.progressbar{
- height:100%;
- width:0;
- background:var(--green);
-}
-
-@media(max-width:750px){
- .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
- .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .toolbar{align-items:stretch}
- .search{max-width:none}
-}
-
-@media(max-width:450px){
- .formgrid{grid-template-columns:1fr}
- .wide{grid-column:auto}
-}
-
-@media print{
- header,nav,.toolbar button,.actions,.footactions,
- #message,.search{display:none!important}
- main{max-width:none;padding:0}
- .panel{border:0}
- .tablewrap{overflow:visible}
- table{min-width:0}
- th,td{font-size:7px;padding:5px}
-}
-</style>
+    @media print {
+      header, .toolbar, .search-row, .actions, .no-print {
+        display: none !important;
+      }
+      body { background: white; }
+      main { max-width: none; padding: 0; }
+      .panel { border: 0; }
+      table { font-size: 9px; min-width: 0; }
+      th, td { padding: 5px; }
+    }
+  </style>
 </head>
 
 <body>
 
 <header>
- <div class="brand">YAKAP MONITORING SYSTEM</div>
- <div class="sub">MISAMIS ORIENTAL PROVINCIAL HOSPITAL – BALINGASAG</div>
+  <h1>YAKAP MONITORING SYSTEM</h1>
+  <p>MISAMIS ORIENTAL PROVINCIAL HOSPITAL – BALINGASAG</p>
 </header>
 
 <main>
+  <div id="message"></div>
 
-<div class="toolbar">
- <div>
-  <strong id="pageTitle">Dashboard</strong>
-  <div class="status" id="syncStatus">Not connected</div>
- </div>
-
- <div>
-  <button class="secondary" id="refreshBtn">↻ Refresh</button>
-  <button id="addBtn">＋ Add Record</button>
- </div>
-</div>
-
-<div id="message" class="notice hidden"></div>
-
-<!-- DASHBOARD -->
-
-<section id="dashboard">
-
- <div class="cards">
-
-  <div class="stat">
-   <small>Total Records</small>
-   <strong id="sTotal">0</strong>
+  <div class="toolbar">
+    <button class="green" onclick="openAdd()">+ Add Record</button>
+    <button onclick="loadData()">↻ Refresh</button>
+    <button class="orange" onclick="exportCSV()">Export CSV</button>
+    <button class="gray" onclick="window.print()">Print Report</button>
+    <button class="gray" onclick="installApp()">Install App</button>
   </div>
 
-  <div class="stat green">
-   <small>PCU Verified</small>
-   <strong id="sVerified">0</strong>
-  </div>
+  <section class="cards">
+    <div class="card">
+      <small>Total Records</small>
+      <strong id="totalRecords">0</strong>
+    </div>
+    <div class="card">
+      <small>PCU Verified</small>
+      <strong id="pcuVerified">0</strong>
+    </div>
+    <div class="card">
+      <small>PCU Failed</small>
+      <strong id="pcuFailed">0</strong>
+    </div>
+    <div class="card">
+      <small>PCU Pending</small>
+      <strong id="pcuPending">0</strong>
+    </div>
+    <div class="card">
+      <small>FPE YES</small>
+      <strong id="fpeYes">0</strong>
+    </div>
+    <div class="card">
+      <small>FPE NO</small>
+      <strong id="fpeNo">0</strong>
+    </div>
+    <div class="card">
+      <small>Empanelment Slip YES</small>
+      <strong id="slipYes">0</strong>
+    </div>
+    <div class="card">
+      <small>Empanelment Slip NO</small>
+      <strong id="slipNo">0</strong>
+    </div>
+    <div class="card">
+      <small>YES + NO Answered</small>
+      <strong id="slipTotal">0</strong>
+    </div>
+    <div class="card">
+      <small>With Transaction Number</small>
+      <strong id="withTransaction">0</strong>
+    </div>
+  </section>
 
-  <div class="stat red">
-   <small>PCU Failed</small>
-   <strong id="sFailed">0</strong>
-  </div>
+  <section class="panel">
+    <h2>YAKAP EMPANELMENT SLIP SUMMARY</h2>
+    <p>
+      YES: <strong id="summaryYes">0</strong>
+      &nbsp; | &nbsp;
+      NO: <strong id="summaryNo">0</strong>
+      &nbsp; | &nbsp;
+      Total answered: <strong id="summaryTotal">0</strong>
+    </p>
+    <p class="muted">
+      Blank and Select entries are excluded from the YES/NO counts.
+    </p>
+  </section>
 
-  <div class="stat">
-   <small>PCU Pending</small>
-   <strong id="sPending">0</strong>
-  </div>
+  <section class="panel">
+    <h2>Beneficiary Records</h2>
 
- </div>
+    <div class="search-row">
+      <input id="searchBox" type="search"
+        placeholder="Search PIN, name, transaction number..."
+        oninput="renderTable()">
 
- <div class="panel">
-  <h2>Registration Progress</h2>
+      <select id="slipFilter" onchange="renderTable()" style="max-width:190px">
+        <option value="">All Slip Status</option>
+        <option value="YES">YES</option>
+        <option value="NO">NO</option>
+        <option value="BLANK">Blank / Select</option>
+      </select>
 
-  <div style="display:flex;justify-content:space-between;gap:8px">
-   <strong id="progressText">0%</strong>
-   <span class="status" id="targetText">Target not set</span>
-  </div>
+      <select id="pcuFilter" onchange="renderTable()" style="max-width:190px">
+        <option value="">All PCU Status</option>
+        <option value="VERIFIED">VERIFIED</option>
+        <option value="FAILED">FAILED</option>
+        <option value="PENDING">PENDING</option>
+      </select>
+    </div>
 
-  <div class="progress">
-   <div class="progressbar" id="progressBar"></div>
-  </div>
- </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>PIN</th>
+            <th>Last Name</th>
+            <th>First Name</th>
+            <th>Middle Name</th>
+            <th>Suffix</th>
+            <th>Date of Birth</th>
+            <th>PCU STATUS</th>
+            <th>FPE</th>
+            <th>TRANSACTION NUMBER</th>
+            <th>TRANSACTION DATE</th>
+            <th>YAKAP EMPANELMENT SLIP</th>
+            <th class="no-print">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="recordsBody">
+          <tr><td colspan="12">Loading records...</td></tr>
+        </tbody>
+      </table>
+    </div>
 
- <div class="cards" style="margin-top:12px">
-
-  <div class="stat">
-   <small>FPE Yes</small>
-   <strong id="fYes">0</strong>
-  </div>
-
-  <div class="stat">
-   <small>FPE No</small>
-   <strong id="fNo">0</strong>
-  </div>
-
-  <div class="stat green">
-   <small>Empanelment Slip Yes</small>
-   <strong id="slipYes">0</strong>
-  </div>
-
-  <div class="stat red">
-   <small>Empanelment Slip No</small>
-   <strong id="slipNo">0</strong>
-  </div>
-
- </div>
-
- <div class="panel">
-  <h2>Recent Records</h2>
-
-  <div class="tablewrap">
-   <table>
-    <thead>
-     <tr>
-      <th>PIN</th>
-      <th>Last Name</th>
-      <th>First Name</th>
-      <th>PCU STATUS</th>
-      <th>FPE</th>
-      <th>TRANSACTION NUMBER</th>
-      <th>YAKAP EMPANELMENT SLIP</th>
-     </tr>
-    </thead>
-
-    <tbody id="recentBody"></tbody>
-   </table>
-  </div>
- </div>
-
-</section>
-
-<!-- RECORDS -->
-
-<section id="records" class="hidden">
-
- <div class="panel">
-
-  <div class="section-head">
-   <h2>YAKAP Empanelment Records</h2>
-
-   <input class="search" id="searchBox"
-    placeholder="Search PIN, name or transaction number">
-  </div>
-
-  <div class="tablewrap">
-
-   <table>
-
-    <thead>
-     <tr>
-      <th>PIN</th>
-      <th>Last Name</th>
-      <th>First Name</th>
-      <th>Middle Name</th>
-      <th>Suffix</th>
-      <th>Date of Birth</th>
-      <th>PCU STATUS</th>
-      <th>FPE</th>
-      <th>TRANSACTION NUMBER</th>
-      <th>TRANSACTION DATE</th>
-      <th>YAKAP EMPANELMENT SLIP</th>
-      <th>ACTIONS</th>
-     </tr>
-    </thead>
-
-    <tbody id="recordsBody"></tbody>
-
-   </table>
-
-  </div>
-
-  <div class="status" id="recordCount"></div>
-
- </div>
-
-</section>
-
-<!-- REPORTS -->
-
-<section id="reports" class="hidden">
-
- <div class="panel">
-  <h2>YAKAP Monitoring Summary</h2>
-
-  <div id="reportSummary"></div>
-
-  <div class="footactions">
-   <button class="secondary" id="csvBtn">Export CSV</button>
-   <button id="printBtn">Print Report</button>
-  </div>
- </div>
-
-</section>
-
+    <p class="muted" id="recordCount">0 records</p>
+  </section>
 </main>
 
-<nav>
- <button class="active" data-tab="dashboard">▦<br>Dashboard</button>
- <button data-tab="records">☷<br>Records</button>
- <button data-tab="reports">▤<br>Reports</button>
-</nav>
+<div class="modal" id="recordModal">
+  <div class="modal-content">
+    <h2 id="modalTitle">Add Beneficiary</h2>
 
-<!-- ADD / EDIT FORM -->
+    <form id="recordForm" onsubmit="saveRecord(event)">
+      <input type="hidden" id="rowNumber">
+      <input type="hidden" id="originalPin">
 
-<div id="recordModal" class="modal hidden">
+      <div class="form-grid">
+        <div class="field">
+          <label>PIN *</label>
+          <input id="pin" required>
+        </div>
 
- <div class="modalbox">
+        <div class="field">
+          <label>Last Name *</label>
+          <input id="lastName" required>
+        </div>
 
-  <div class="modalhead">
-   <h2 id="modalTitle">Add Record</h2>
-   <button class="secondary" id="closeModal">✕</button>
+        <div class="field">
+          <label>First Name *</label>
+          <input id="firstName" required>
+        </div>
+
+        <div class="field">
+          <label>Middle Name</label>
+          <input id="middleName">
+        </div>
+
+        <div class="field">
+          <label>Suffix</label>
+          <input id="suffix" placeholder="Jr., Sr., III">
+        </div>
+
+        <div class="field">
+          <label>Date of Birth</label>
+          <input id="birthdate" type="date">
+        </div>
+
+        <div class="field">
+          <label>PCU STATUS</label>
+          <select id="pcu">
+            <option value="">Select</option>
+            <option value="VERIFIED">VERIFIED</option>
+            <option value="FAILED">FAILED</option>
+            <option value="PENDING">PENDING</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>FPE</label>
+          <select id="fpe">
+            <option value="">Select</option>
+            <option value="YES">YES</option>
+            <option value="NO">NO</option>
+            <option value="OTHER">OTHER</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>TRANSACTION NUMBER</label>
+          <input id="transactionNumber">
+        </div>
+
+        <div class="field">
+          <label>TRANSACTION DATE</label>
+          <input id="transactionDate" type="date">
+        </div>
+
+        <div class="field">
+          <label>YAKAP EMPANELMENT SLIP</label>
+          <select id="empanelmentSlip">
+            <option value="">Select</option>
+            <option value="YES">YES</option>
+            <option value="NO">NO</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="gray" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="green" id="saveButton">Save Record</button>
+      </div>
+    </form>
   </div>
-
-  <form id="recordForm">
-
-   <input type="hidden" id="fOriginalPin">
-
-   <div class="formgrid">
-
-    <div class="field">
-     <label>PIN *</label>
-     <input id="fPin" required placeholder="Enter PIN">
-    </div>
-
-    <div class="field">
-     <label>LAST NAME *</label>
-     <input id="fLast" required>
-    </div>
-
-    <div class="field">
-     <label>FIRST NAME *</label>
-     <input id="fFirst" required>
-    </div>
-
-    <div class="field">
-     <label>MIDDLE NAME</label>
-     <input id="fMiddle">
-    </div>
-
-    <div class="field">
-     <label>SUFFIX</label>
-     <select id="fSuffix">
-      <option value="">None</option>
-      <option>JR.</option>
-      <option>SR.</option>
-      <option>II</option>
-      <option>III</option>
-      <option>IV</option>
-     </select>
-    </div>
-
-    <div class="field">
-     <label>DATE OF BIRTH</label>
-     <input id="fBirth" type="date">
-    </div>
-
-    <div class="field">
-     <label>PCU STATUS</label>
-     <select id="fPcu">
-      <option>VERIFIED</option>
-      <option>FAILED</option>
-      <option selected>PENDING</option>
-     </select>
-    </div>
-
-    <div class="field">
-     <label>FPE</label>
-     <select id="fFpe">
-      <option>YES</option>
-      <option>NO</option>
-      <option selected>OTHER</option>
-     </select>
-    </div>
-
-    <div class="field">
-     <label>TRANSACTION NUMBER</label>
-     <input id="fTransaction" placeholder="Enter transaction number">
-    </div>
-
-    <div class="field">
-     <label>TRANSACTION DATE</label>
-     <input id="fTransactionDate" type="date">
-    </div>
-
-    <div class="field">
-     <label>YAKAP EMPANELMENT SLIP</label>
-     <select id="fSlip">
-      <option value="NO" selected>NO</option>
-      <option value="YES">YES</option>
-     </select>
-    </div>
-
-   </div>
-
-   <div class="footactions">
-    <button type="button" class="secondary" id="cancelBtn">Cancel</button>
-    <button type="submit" id="saveBtn">Save Record</button>
-   </div>
-
-  </form>
-
- </div>
-
 </div>
 
 <script>
-
-/************************************************************
- * APPS SCRIPT WEB APP URL
- ************************************************************/
-
 const API_URL =
-'https://script.google.com/macros/s/AKfycbwx_95fZJq5EtDEO5quxUKRIS6aPysIRSQUU5qaKIecTRgTuchGGjr6Yj3PhE5I8dNk/exec';
+  'https://script.google.com/macros/s/AKfycbwx_95fZJq5EtDEO5quxUKRIS6aPysIRSQUU5qaKIecTRgTuchGGjr6Yj3PhE5I8dNk/exec';
 
 let records = [];
-let currentTab = 'dashboard';
-let busy = false;
+let deferredInstallPrompt = null;
 
-const $ = id => document.getElementById(id);
+function showMessage(message, type) {
+  const el = document.getElementById('message');
+  el.textContent = message;
+  el.className = type;
+  el.style.display = 'block';
 
-/************************************************************
- * MESSAGES
- ************************************************************/
-
-function msg(text,type='notice'){
- $('message').textContent=text;
- $('message').className='notice '+type;
- $('message').classList.remove('hidden');
+  setTimeout(() => {
+    el.style.display = 'none';
+  }, 5000);
 }
 
-function hideMsg(){
- $('message').classList.add('hidden');
+function apiGet(params) {
+  return new Promise((resolve, reject) => {
+    const callbackName = 'yakapCallback_' + Date.now() +
+      '_' + Math.floor(Math.random() * 100000);
+
+    const script = document.createElement('script');
+    const query = new URLSearchParams({
+      ...params,
+      callback: callbackName
+    });
+
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error('Request timed out. Check your internet connection.'));
+    }, 30000);
+
+    function cleanup() {
+      clearTimeout(timeout);
+      delete window[callbackName];
+      script.remove();
+    }
+
+    window[callbackName] = data => {
+      cleanup();
+      if (!data || !data.success) {
+        reject(new Error(data && data.error ? data.error : 'Request failed.'));
+      } else {
+        resolve(data);
+      }
+    };
+
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('Unable to connect to the Apps Script API.'));
+    };
+
+    script.src = API_URL + '?' + query.toString();
+    document.body.appendChild(script);
+  });
 }
 
-function esc(s){
- return String(s??'').replace(/[&<>"']/g,c=>({
-  '&':'&amp;',
-  '<':'&lt;',
-  '>':'&gt;',
-  '"':'&quot;',
-  "'":'&#39;'
- }[c]));
+async function loadData() {
+  const body = document.getElementById('recordsBody');
+  body.innerHTML = '<tr><td colspan="12">Loading records...</td></tr>';
+
+  try {
+    const result = await apiGet({ action: 'list' });
+    records = result.records || [];
+
+    renderTable();
+    await loadStats();
+
+    showMessage('Records refreshed successfully.', 'success');
+  } catch (error) {
+    body.innerHTML = '<tr><td colspan="12">Unable to load records.</td></tr>';
+    showMessage(error.message, 'error');
+  }
 }
 
-function pill(v){
- const x=String(v||'OTHER').toUpperCase();
- return `<span class="pill ${esc(x)}">${esc(x)}</span>`;
+async function loadStats() {
+  try {
+    const result = await apiGet({ action: 'stats' });
+    const s = result.stats || {};
+
+    setText('totalRecords', s.total || 0);
+    setText('pcuVerified', s.pcuVerified || 0);
+    setText('pcuFailed', s.pcuFailed || 0);
+    setText('pcuPending', s.pcuPending || 0);
+    setText('fpeYes', s.fpeYes || 0);
+    setText('fpeNo', s.fpeNo || 0);
+    setText('slipYes', s.slipYes || 0);
+    setText('slipNo', s.slipNo || 0);
+    setText('slipTotal', s.slipTotal || 0);
+    setText('withTransaction', s.withTransaction || 0);
+
+    setText('summaryYes', s.slipYes || 0);
+    setText('summaryNo', s.slipNo || 0);
+    setText('summaryTotal', s.slipTotal || 0);
+  } catch (error) {
+    showMessage(error.message, 'error');
+  }
 }
 
-/************************************************************
- * JSONP CONNECTION
- ************************************************************/
+function setText(id, value) {
+  document.getElementById(id).textContent = value;
+}
 
-function jsonp(params){
+function renderTable() {
+  const search = document.getElementById('searchBox').value.toLowerCase();
+  const slipFilter = document.getElementById('slipFilter').value;
+  const pcuFilter = document.getElementById('pcuFilter').value;
 
- return new Promise((resolve,reject)=>{
+  const filtered = records.filter(r => {
+    const searchable = [
+      r.pin, r.lastName, r.firstName, r.middleName,
+      r.suffix, r.transactionNumber
+    ].join(' ').toLowerCase();
 
-  const cb='yakapCb'+Date.now()+
-   Math.floor(Math.random()*10000);
+    const slip = String(r.empanelmentSlip || '').trim().toUpperCase();
+    const slipMatches =
+      !slipFilter ||
+      (slipFilter === 'BLANK' && slip !== 'YES' && slip !== 'NO') ||
+      slip === slipFilter;
 
-  const script=document.createElement('script');
+    const pcuMatches =
+      !pcuFilter ||
+      String(r.pcu || '').trim().toUpperCase() === pcuFilter;
 
-  const timer=setTimeout(()=>{
-   cleanup();
-   reject(new Error(
-    'Connection timed out. Check deployment URL and access permissions.'
-   ));
-  },20000);
+    return searchable.includes(search) && slipMatches && pcuMatches;
+  });
 
-  function cleanup(){
-   clearTimeout(timer);
-   delete window[cb];
-   script.remove();
+  const body = document.getElementById('recordsBody');
+
+  if (!filtered.length) {
+    body.innerHTML = '<tr><td colspan="12">No records found.</td></tr>';
+  } else {
+    body.innerHTML = filtered.map(r => `
+      <tr>
+        <td>${escapeHTML(r.pin)}</td>
+        <td>${escapeHTML(r.lastName)}</td>
+        <td>${escapeHTML(r.firstName)}</td>
+        <td>${escapeHTML(r.middleName)}</td>
+        <td>${escapeHTML(r.suffix)}</td>
+        <td>${escapeHTML(r.birthdate)}</td>
+        <td>${statusHTML(r.pcu)}</td>
+        <td>${statusHTML(r.fpe)}</td>
+        <td>${escapeHTML(r.transactionNumber)}</td>
+        <td>${escapeHTML(r.transactionDate)}</td>
+        <td>${statusHTML(r.empanelmentSlip)}</td>
+        <td class="no-print">
+          <div class="actions">
+            <button onclick="editRecord(${Number(r.rowNumber)})">Edit</button>
+            <button class="red" onclick="deleteRecord(${Number(r.rowNumber)})">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
   }
 
-  window[cb]=data=>{
-   cleanup();
-   resolve(data);
-  };
-
-  script.onerror=()=>{
-   cleanup();
-   reject(new Error(
-    'Could not connect to Google Apps Script.'
-   ));
-  };
-
-  script.src=API_URL+'?'+
-   new URLSearchParams({
-    ...params,
-    callback:cb
-   }).toString();
-
-  document.body.appendChild(script);
-
- });
-
+  setText('recordCount', filtered.length + ' displayed / ' + records.length + ' total records');
 }
 
-async function post(action,record){
- return jsonp({
-  action,
-  record:JSON.stringify(record)
- });
+function escapeHTML(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[ch]);
 }
 
-/************************************************************
- * LOAD RECORDS
- ************************************************************/
+function statusHTML(value) {
+  const v = String(value || '').trim().toUpperCase();
 
-async function load(){
+  if (!v || v === 'SELECT') {
+    return '<span class="status empty">—</span>';
+  }
 
- if(busy)return;
+  if (v === 'YES' || v === 'VERIFIED') {
+    return '<span class="status yes">' + escapeHTML(v) + '</span>';
+  }
 
- busy=true;
+  if (v === 'NO' || v === 'FAILED') {
+    return '<span class="status no">' + escapeHTML(v) + '</span>';
+  }
 
- $('syncStatus').textContent='Synchronizing...';
-
- hideMsg();
-
- try{
-
-  const data=await jsonp({action:'list'});
-
-  if(!data.ok)throw new Error(data.error);
-
-  records=data.records||[];
-
-  render();
-
-  $('syncStatus').textContent=
-   'Synced • '+new Date().toLocaleTimeString();
-
- }catch(e){
-
-  $('syncStatus').textContent='Connection error';
-
-  msg(e.message,'error');
-
- }finally{
-
-  busy=false;
-
- }
-
+  return '<span class="status pending">' + escapeHTML(v) + '</span>';
 }
 
-/************************************************************
- * DASHBOARD STATISTICS
- ************************************************************/
-
-async function stats(){
-
- try{
-
-  const d=await jsonp({action:'stats'});
-
-  if(!d.ok)throw new Error(d.error);
-
-  const s=d.stats;
-
-  $('sTotal').textContent=s.total;
-  $('sVerified').textContent=s.pcuVerified;
-  $('sFailed').textContent=s.pcuFailed;
-  $('sPending').textContent=s.pcuPending;
-
-  $('fYes').textContent=s.fpeYes;
-  $('fNo').textContent=s.fpeNo;
-
-  $('slipYes').textContent=s.slipYes;
-  $('slipNo').textContent=s.slipNo;
-
-  $('progressText').textContent=
-   s.percentage.toFixed(1)+'%';
-
-  $('targetText').textContent=
-   s.target?'Target: '+s.target:'Target not set';
-
-  $('progressBar').style.width=
-   s.percentage+'%';
-
-  $('reportSummary').innerHTML=`
-   <p><b>Total Records:</b> ${s.total}</p>
-   <p><b>PCU Verified:</b> ${s.pcuVerified}</p>
-   <p><b>PCU Failed:</b> ${s.pcuFailed}</p>
-   <p><b>PCU Pending:</b> ${s.pcuPending}</p>
-   <p><b>FPE YES:</b> ${s.fpeYes}</p>
-   <p><b>FPE NO:</b> ${s.fpeNo}</p>
-   <p><b>FPE OTHER:</b> ${s.fpeOther}</p>
-   <p><b>Empanelment Slip YES:</b> ${s.slipYes}</p>
-   <p><b>Empanelment Slip NO:</b> ${s.slipNo}</p>
-   <p><b>With Transaction Number:</b> ${s.withTransaction}</p>
-   <p><b>Registration Progress:</b> ${s.percentage.toFixed(1)}%</p>
-  `;
-
- }catch(e){
-
-  msg(e.message,'error');
-
- }
-
+function openAdd() {
+  document.getElementById('recordForm').reset();
+  setText('modalTitle', 'Add Beneficiary');
+  document.getElementById('rowNumber').value = '';
+  document.getElementById('originalPin').value = '';
+  document.getElementById('recordModal').style.display = 'block';
 }
 
-/************************************************************
- * DISPLAY RECORDS
- ************************************************************/
+function editRecord(rowNumber) {
+  const r = records.find(x => Number(x.rowNumber) === Number(rowNumber));
+  if (!r) {
+    showMessage('Record not found.', 'error');
+    return;
+  }
 
-function render(){
+  document.getElementById('recordForm').reset();
+  setText('modalTitle', 'Edit Beneficiary');
 
- const recent=records.slice(-8).reverse();
+  const fields = [
+    'pin', 'lastName', 'firstName', 'middleName', 'suffix',
+    'birthdate', 'pcu', 'fpe', 'transactionNumber',
+    'transactionDate', 'empanelmentSlip'
+  ];
 
- $('recentBody').innerHTML=recent.map(r=>`
-  <tr>
-   <td>${esc(r.pin)}</td>
-   <td>${esc(r.lastName)}</td>
-   <td>${esc(r.firstName)}</td>
-   <td>${pill(r.pcu)}</td>
-   <td>${pill(r.fpe)}</td>
-   <td>${esc(r.transactionNumber)}</td>
-   <td>${pill(r.empanelmentSlip)}</td>
-  </tr>
- `).join('')||
- '<tr><td colspan="7">No records yet.</td></tr>';
+  fields.forEach(field => {
+    document.getElementById(field).value = r[field] || '';
+  });
 
- filterRecords();
- stats();
-
+  document.getElementById('rowNumber').value = r.rowNumber;
+  document.getElementById('originalPin').value = r.pin;
+  document.getElementById('recordModal').style.display = 'block';
 }
 
-/************************************************************
- * SEARCH AND TABLE
- ************************************************************/
-
-function filterRecords(){
-
- const q=$('searchBox').value.trim().toLowerCase();
-
- const rows=records.filter(r=>[
-  r.pin,
-  r.lastName,
-  r.firstName,
-  r.middleName,
-  r.suffix,
-  r.birthdate,
-  r.pcu,
-  r.fpe,
-  r.transactionNumber,
-  r.transactionDate,
-  r.empanelmentSlip
- ].join(' ').toLowerCase().includes(q));
-
- $('recordsBody').innerHTML=rows.map(r=>`
-
-  <tr>
-
-   <td>${esc(r.pin)}</td>
-   <td>${esc(r.lastName)}</td>
-   <td>${esc(r.firstName)}</td>
-   <td>${esc(r.middleName)}</td>
-   <td>${esc(r.suffix)}</td>
-   <td>${esc(r.birthdate)}</td>
-   <td>${pill(r.pcu)}</td>
-   <td>${pill(r.fpe)}</td>
-   <td>${esc(r.transactionNumber)}</td>
-   <td>${esc(r.transactionDate)}</td>
-   <td>${pill(r.empanelmentSlip)}</td>
-
-   <td>
-    <div class="actions">
-
-     <button class="secondary"
-      onclick="editRecord('${esc(r.pin)}')">
-      Edit
-     </button>
-
-     <button class="danger"
-      onclick="removeRecord('${esc(r.pin)}')">
-      Delete
-     </button>
-
-    </div>
-   </td>
-
-  </tr>
-
- `).join('')||
- '<tr><td colspan="12">No matching records.</td></tr>';
-
- $('recordCount').textContent=
-  rows.length+' record(s)';
-
+function closeModal() {
+  document.getElementById('recordModal').style.display = 'none';
 }
 
-/************************************************************
- * NAVIGATION
- ************************************************************/
+function getFormRecord() {
+  const fields = [
+    'pin', 'lastName', 'firstName', 'middleName', 'suffix',
+    'birthdate', 'pcu', 'fpe', 'transactionNumber',
+    'transactionDate', 'empanelmentSlip'
+  ];
 
-function showTab(tab){
+  const record = {};
+  fields.forEach(field => {
+    record[field] = document.getElementById(field).value.trim();
+  });
 
- currentTab=tab;
+  record.rowNumber = document.getElementById('rowNumber').value;
+  record.originalPin = document.getElementById('originalPin').value;
 
- ['dashboard','records','reports'].forEach(x=>{
-  $(x).classList.toggle('hidden',x!==tab);
- });
-
- document.querySelectorAll('nav button').forEach(b=>{
-  b.classList.toggle('active',b.dataset.tab===tab);
- });
-
- $('pageTitle').textContent=
-  tab[0].toUpperCase()+tab.slice(1);
-
- if(tab==='records')filterRecords();
-
+  return record;
 }
 
-/************************************************************
- * ADD / EDIT FORM
- ************************************************************/
+async function saveRecord(event) {
+  event.preventDefault();
 
-function openForm(r){
+  const record = getFormRecord();
+  const isEdit = Boolean(record.rowNumber);
 
- $('recordForm').reset();
+  const button = document.getElementById('saveButton');
+  button.disabled = true;
+  button.textContent = 'Saving...';
 
- $('fOriginalPin').value=r?.pin||'';
+  try {
+    await apiGet({
+      action: isEdit ? 'update' : 'create',
+      data: JSON.stringify(record)
+    });
 
- $('modalTitle').textContent=
-  r?'Edit Record':'Add Record';
-
- $('fPin').value=r?.pin||'';
- $('fLast').value=r?.lastName||'';
- $('fFirst').value=r?.firstName||'';
- $('fMiddle').value=r?.middleName||'';
- $('fSuffix').value=r?.suffix||'';
- $('fBirth').value=r?.birthdate||'';
-
- $('fPcu').value=r?.pcu||'PENDING';
- $('fFpe').value=r?.fpe||'OTHER';
-
- $('fTransaction').value=
-  r?.transactionNumber||'';
-
- $('fTransactionDate').value=
-  r?.transactionDate||'';
-
- $('fSlip').value=
-  r?.empanelmentSlip||'NO';
-
- $('recordModal').classList.remove('hidden');
-
+    closeModal();
+    showMessage(isEdit ? 'Record updated.' : 'Record added.', 'success');
+    await loadData();
+  } catch (error) {
+    showMessage(error.message, 'error');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Save Record';
+  }
 }
 
-window.editRecord=pin=>{
+async function deleteRecord(rowNumber) {
+  const r = records.find(x => Number(x.rowNumber) === Number(rowNumber));
+  if (!r) return;
 
- const r=records.find(x=>x.pin===pin);
+  if (!confirm('Delete this beneficiary record? This cannot be undone.')) return;
 
- if(r)openForm(r);
+  try {
+    await apiGet({
+      action: 'delete',
+      data: JSON.stringify({
+        rowNumber: r.rowNumber,
+        pin: r.pin
+      })
+    });
 
-};
+    showMessage('Record deleted successfully.', 'success');
+    await loadData();
+  } catch (error) {
+    showMessage(error.message, 'error');
+  }
+}
 
-/************************************************************
- * DELETE RECORD
- ************************************************************/
+function exportCSV() {
+  if (!records.length) {
+    showMessage('No records to export.', 'error');
+    return;
+  }
 
-window.removeRecord=async pin=>{
+  const headers = [
+    'PIN', 'Last Name', 'First Name', 'Middle Name', 'Suffix',
+    'Date of Birth', 'PCU STATUS', 'FPE', 'TRANSACTION NUMBER',
+    'TRANSACTION DATE', 'YAKAP EMPANELMENT SLIP'
+  ];
 
- if(!confirm('Delete this record permanently?'))return;
+  const rows = records.map(r => [
+    r.pin, r.lastName, r.firstName, r.middleName, r.suffix,
+    r.birthdate, r.pcu, r.fpe, r.transactionNumber,
+    r.transactionDate, r.empanelmentSlip
+  ]);
 
- try{
+  const csv = [headers, ...rows].map(row =>
+    row.map(value => '"' + String(value || '').replace(/"/g, '""') + '"').join(',')
+  ).join('\r\n');
 
-  const d=await post('delete',{pin});
+  const blob = new Blob(['\ufeff' + csv], {
+    type: 'text/csv;charset=utf-8;'
+  });
 
-  if(!d.ok)throw new Error(d.error);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'YAKAP_MONITORING_RECORDS.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
-  msg('Record deleted successfully.','success');
+async function installApp() {
+  if (!deferredInstallPrompt) {
+    showMessage(
+      'To install, open the browser menu and choose Install App or Add to Home Screen. The app must be hosted on HTTPS.',
+      'success'
+    );
+    return;
+  }
 
-  await load();
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+}
 
- }catch(e){
-
-  msg(e.message,'error');
-
- }
-
-};
-
-/************************************************************
- * SAVE RECORD
- ************************************************************/
-
-$('recordForm').addEventListener('submit',async e=>{
-
- e.preventDefault();
-
- const record={
-
-  originalPin:$('fOriginalPin').value,
-
-  pin:$('fPin').value.trim(),
-
-  lastName:$('fLast').value.trim(),
-  firstName:$('fFirst').value.trim(),
-  middleName:$('fMiddle').value.trim(),
-  suffix:$('fSuffix').value,
-
-  birthdate:$('fBirth').value,
-
-  pcu:$('fPcu').value,
-  fpe:$('fFpe').value,
-
-  transactionNumber:
-   $('fTransaction').value.trim(),
-
-  transactionDate:
-   $('fTransactionDate').value,
-
-  empanelmentSlip:
-   $('fSlip').value
-
- };
-
- $('saveBtn').disabled=true;
-
- try{
-
-  const action=record.originalPin
-   ?'update'
-   :'create';
-
-  const d=await post(action,record);
-
-  if(!d.ok)throw new Error(d.error);
-
-  $('recordModal').classList.add('hidden');
-
-  msg('Record saved successfully.','success');
-
-  await load();
-
- }catch(err){
-
-  msg(err.message,'error');
-
- }finally{
-
-  $('saveBtn').disabled=false;
-
- }
-
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
 });
 
-/************************************************************
- * BUTTONS
- ************************************************************/
-
-$('addBtn').onclick=()=>openForm();
-
-$('closeModal').onclick=
-$('cancelBtn').onclick=()=>
- $('recordModal').classList.add('hidden');
-
-$('refreshBtn').onclick=load;
-
-$('searchBox').oninput=filterRecords;
-
-document.querySelectorAll('nav button').forEach(b=>{
- b.onclick=()=>showTab(b.dataset.tab);
-});
-
-/************************************************************
- * CSV EXPORT
- ************************************************************/
-
-$('csvBtn').onclick=()=>{
-
- const headers=[
-  'PIN',
-  'Last Name',
-  'First Name',
-  'Middle Name',
-  'Suffix',
-  'Date of Birth',
-  'PCU STATUS',
-  'FPE',
-  'TRANSACTION NUMBER',
-  'TRANSACTION DATE',
-  'YAKAP EMPANELMENT SLIP'
- ];
-
- const keys=[
-  'pin',
-  'lastName',
-  'firstName',
-  'middleName',
-  'suffix',
-  'birthdate',
-  'pcu',
-  'fpe',
-  'transactionNumber',
-  'transactionDate',
-  'empanelmentSlip'
- ];
-
- const csv=[headers,...records.map(r=>
-  keys.map(k=>String(r[k]||'').replace(/"/g,'""'))
- )].map(row=>
-  row.map(v=>'"'+v+'"').join(',')
- ).join('\r\n');
-
- const blob=new Blob(['\ufeff'+csv],{
-  type:'text/csv;charset=utf-8;'
- });
-
- const a=document.createElement('a');
-
- a.href=URL.createObjectURL(blob);
- a.download='YAKAP_Empanelment_Monitoring.csv';
- a.click();
-
- URL.revokeObjectURL(a.href);
-
-};
-
-/************************************************************
- * PRINT
- ************************************************************/
-
-$('printBtn').onclick=()=>window.print();
-
-/************************************************************
- * PWA SERVICE WORKER
- ************************************************************/
-
-if('serviceWorker' in navigator){
-
- window.addEventListener('load',()=>{
-
-  navigator.serviceWorker
-   .register('./sw.js')
-   .catch(err=>console.log('Service worker:',err));
-
- });
-
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => {
+      console.error('Service worker registration failed:', err);
+    });
+  });
 }
 
-/************************************************************
- * INITIAL LOAD
- ************************************************************/
-
-load();
-
+loadData();
 </script>
 
 </body>
