@@ -1,389 +1,626 @@
-const CONFIG = {
-  SPREADSHEET_ID: '', // Leave blank if this script is attached to your spreadsheet.
-  RECORDS_SHEET: 'RECORDS',
-  SETTINGS_SHEET: 'SETTINGS',
-  HEADERS: [
-    'PIN',
-    'Last Name',
-    'First Name',
-    'Middle Name',
-    'Suffix',
-    'Date of Birth',
-    'PCU STATUS',
-    'FPE',
-    'TRANSACTION NUMBER',
-    'TRANSACTION DATE',
-    'YAKAP EMPANELMENT SLIP'
-  ]
-};
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17365d">
+  <title>YAKAP Monitoring System</title>
+  <link rel="manifest" href="./manifest.webmanifest">
 
-function getSS_() {
-  return CONFIG.SPREADSHEET_ID
-    ? SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID)
-    : SpreadsheetApp.getActiveSpreadsheet();
-}
-
-function setupYakapMonitoring() {
-  const ss = getSS_();
-  let sh = ss.getSheetByName(CONFIG.RECORDS_SHEET);
-
-  if (!sh) {
-    sh = ss.insertSheet(CONFIG.RECORDS_SHEET);
-    sh.getRange(1, 1, 1, CONFIG.HEADERS.length)
-      .setValues([CONFIG.HEADERS]);
-  } else {
-    const current = sh.getRange(1, 1, 1, CONFIG.HEADERS.length)
-      .getDisplayValues()[0];
-
-    if (CONFIG.HEADERS.some((h, i) => String(current[i] || '').trim() !== h)) {
-      const backupName = 'RECORDS_BACKUP_' +
-        Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
-
-      sh.copyTo(ss).setName(backupName);
-
-      const oldData = sh.getDataRange().getValues();
-      const oldHeaders = oldData.length ? oldData[0].map(h => String(h).trim()) : [];
-      const oldRows = oldData.slice(1);
-
-      const find = name => oldHeaders.findIndex(h =>
-        h.toUpperCase() === name.toUpperCase()
-      );
-
-      const indexes = {
-        pin: find('PIN'),
-        last: find('LAST NAME'),
-        first: find('FIRST NAME'),
-        middle: find('MIDDLE NAME'),
-        suffix: find('SUFFIX'),
-        dob: find('DATE OF BIRTH') >= 0 ? find('DATE OF BIRTH') : find('BIRTHDATE'),
-        pcu: find('PCU STATUS'),
-        fpe: find('FPE'),
-        txn: find('TRANSACTION NUMBER'),
-        txnDate: find('TRANSACTION DATE'),
-        slip: find('YAKAP EMPANELMENT SLIP') >= 0
-          ? find('YAKAP EMPANELMENT SLIP')
-          : find('EMPANELMENT')
-      };
-
-      const migrated = oldRows.map(row => {
-        const get = key => indexes[key] >= 0 ? row[indexes[key]] : '';
-        const slipValue = String(get('slip') || '').trim().toUpperCase();
-
-        return [
-          get('pin'),
-          get('last'),
-          get('first'),
-          get('middle'),
-          get('suffix'),
-          get('dob'),
-          get('pcu'),
-          get('fpe'),
-          get('txn'),
-          get('txnDate'),
-          slipValue === 'YES' ? 'YES' : slipValue === 'NO' ? 'NO' : ''
-        ];
-      });
-
-      sh.clearContents();
-      sh.getRange(1, 1, 1, CONFIG.HEADERS.length)
-        .setValues([CONFIG.HEADERS]);
-
-      if (migrated.length) {
-        sh.getRange(2, 1, migrated.length, CONFIG.HEADERS.length)
-          .setValues(migrated);
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f3f6fa;
+      color: #263445;
+      font-family: Arial, sans-serif;
+    }
+    header {
+      background: #17365d;
+      color: white;
+      padding: 22px;
+    }
+    header h1 { margin: 0 0 6px; }
+    header p { margin: 0; }
+    main { max-width: 1500px; margin: auto; padding: 20px; }
+    .toolbar, .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    button {
+      border: 0;
+      border-radius: 7px;
+      padding: 11px 16px;
+      color: white;
+      background: #245a91;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button.green { background: #16834a; }
+    button.red { background: #c0392b; }
+    button.gray { background: #64748b; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 13px;
+      margin-bottom: 20px;
+    }
+    .card, .panel {
+      background: white;
+      border: 1px solid #dce3ec;
+      border-radius: 10px;
+      padding: 17px;
+    }
+    .card small { color: #64748b; display: block; }
+    .card strong { display: block; font-size: 27px; margin-top: 8px; }
+    .panel { margin-bottom: 20px; }
+    .panel h2 { margin-top: 0; font-size: 19px; }
+    input, select {
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: white;
+      width: 100%;
+    }
+    .search-row input { flex: 1; min-width: 220px; }
+    .search-row select { width: auto; min-width: 160px; }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      min-width: 1150px;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #dce3ec;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { background: #edf2f8; color: #17365d; }
+    .status {
+      display: inline-block;
+      padding: 5px 9px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: bold;
+    }
+    .yes { background: #dcfce7; color: #166534; }
+    .no { background: #fee2e2; color: #991b1b; }
+    .pending { background: #fef3c7; color: #92400e; }
+    .empty { background: #e2e8f0; color: #475569; }
+    .actions { display: flex; gap: 5px; }
+    .actions button { padding: 7px 9px; font-size: 11px; }
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      overflow-y: auto;
+      padding: 15px;
+      background: #0009;
+    }
+    .modal-content {
+      background: white;
+      width: min(750px, 100%);
+      margin: 20px auto;
+      border-radius: 12px;
+      padding: 22px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 13px;
+    }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 20px;
+    }
+    #message {
+      display: none;
+      padding: 12px;
+      margin-bottom: 15px;
+      border-radius: 7px;
+    }
+    #message.success { display: block; background: #dcfce7; color: #166534; }
+    #message.error { display: block; background: #fee2e2; color: #991b1b; }
+    .muted { color: #64748b; font-size: 12px; }
+    @media(max-width:600px) {
+      main { padding: 12px; }
+      header h1 { font-size: 20px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .toolbar button { flex: 1; }
+    }
+    @media print {
+      header, .toolbar, .search-row, .actions, .no-print {
+        display: none !important;
       }
+      body { background: white; }
+      main { max-width: none; padding: 0; }
+      table { min-width: 0; font-size: 8px; }
+      th, td { padding: 4px; }
     }
-  }
+  </style>
+</head>
 
-  formatRecordsSheet_(sh);
+<body>
+<header>
+  <h1>YAKAP MONITORING SYSTEM</h1>
+  <p>MISAMIS ORIENTAL PROVINCIAL HOSPITAL – BALINGASAG</p>
+</header>
 
-  let settings = ss.getSheetByName(CONFIG.SETTINGS_SHEET);
-  if (!settings) {
-    settings = ss.insertSheet(CONFIG.SETTINGS_SHEET);
-    settings.getRange('A1:B4').setValues([
-      ['SETTING', 'VALUE'],
-      ['TARGET', 0],
-      ['HOSPITAL', 'MISAMIS ORIENTAL PROVINCIAL HOSPITAL BALINGASAG'],
-      ['AUTHORIZED DOMAIN', '']
-    ]);
-    settings.setFrozenRows(1);
-  }
+<main>
+  <div id="message"></div>
 
-  return 'YAKAP Monitoring setup completed.';
+  <div class="toolbar">
+    <button class="green" onclick="openAdd()">+ Add Record</button>
+    <button onclick="loadData()">↻ Refresh</button>
+    <button onclick="exportCSV()">Export CSV</button>
+    <button class="gray" onclick="window.print()">Print Report</button>
+  </div>
+
+  <section class="cards">
+    <div class="card"><small>Total Records</small><strong id="totalRecords">0</strong></div>
+    <div class="card"><small>PCU Verified</small><strong id="pcuVerified">0</strong></div>
+    <div class="card"><small>PCU Failed</small><strong id="pcuFailed">0</strong></div>
+    <div class="card"><small>PCU Pending</small><strong id="pcuPending">0</strong></div>
+    <div class="card"><small>FPE YES</small><strong id="fpeYes">0</strong></div>
+    <div class="card"><small>FPE NO</small><strong id="fpeNo">0</strong></div>
+    <div class="card"><small>Empanelment Slip YES</small><strong id="slipYes">0</strong></div>
+    <div class="card"><small>Empanelment Slip NO</small><strong id="slipNo">0</strong></div>
+    <div class="card"><small>YES + NO Answered</small><strong id="slipTotal">0</strong></div>
+    <div class="card"><small>With Transaction Number</small><strong id="withTransaction">0</strong></div>
+  </section>
+
+  <section class="panel">
+    <h2>YAKAP EMPANELMENT SLIP SUMMARY</h2>
+    <p>
+      YES: <strong id="summaryYes">0</strong>
+      &nbsp; | &nbsp;
+      NO: <strong id="summaryNo">0</strong>
+      &nbsp; | &nbsp;
+      Total Answered: <strong id="summaryTotal">0</strong>
+    </p>
+    <p class="muted">Blank and Select entries are excluded from the YES/NO counts.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Beneficiary Records</h2>
+
+    <div class="search-row">
+      <input id="searchBox" placeholder="Search PIN, name, transaction number..."
+        oninput="renderTable()">
+
+      <select id="slipFilter" onchange="renderTable()">
+        <option value="">All Slip Status</option>
+        <option value="YES">YES</option>
+        <option value="NO">NO</option>
+        <option value="BLANK">Blank / Select</option>
+      </select>
+
+      <select id="pcuFilter" onchange="renderTable()">
+        <option value="">All PCU Status</option>
+        <option value="VERIFIED">VERIFIED</option>
+        <option value="FAILED">FAILED</option>
+        <option value="PENDING">PENDING</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>PIN</th>
+            <th>Last Name</th>
+            <th>First Name</th>
+            <th>Middle Name</th>
+            <th>Suffix</th>
+            <th>Date of Birth</th>
+            <th>PCU STATUS</th>
+            <th>FPE</th>
+            <th>TRANSACTION NUMBER</th>
+            <th>TRANSACTION DATE</th>
+            <th>YAKAP EMPANELMENT SLIP</th>
+            <th class="no-print">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="recordsBody">
+          <tr><td colspan="12">Loading records...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="muted" id="recordCount">0 records</p>
+  </section>
+</main>
+
+<div class="modal" id="recordModal">
+  <div class="modal-content">
+    <h2 id="modalTitle">Add Beneficiary</h2>
+
+    <form id="recordForm" onsubmit="saveRecord(event)">
+      <input type="hidden" id="rowNumber">
+
+      <div class="form-grid">
+        <div class="field"><label>PIN *</label><input id="pin" required></div>
+        <div class="field"><label>Last Name *</label><input id="lastName" required></div>
+        <div class="field"><label>First Name *</label><input id="firstName" required></div>
+        <div class="field"><label>Middle Name</label><input id="middleName"></div>
+        <div class="field"><label>Suffix</label><input id="suffix"></div>
+        <div class="field"><label>Date of Birth</label><input id="birthdate" type="date"></div>
+
+        <div class="field">
+          <label>PCU STATUS</label>
+          <select id="pcu">
+            <option value="">Select</option>
+            <option value="VERIFIED">VERIFIED</option>
+            <option value="FAILED">FAILED</option>
+            <option value="PENDING">PENDING</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>FPE</label>
+          <select id="fpe">
+            <option value="">Select</option>
+            <option value="YES">YES</option>
+            <option value="NO">NO</option>
+            <option value="OTHER">OTHER</option>
+          </select>
+        </div>
+
+        <div class="field"><label>TRANSACTION NUMBER</label><input id="transactionNumber"></div>
+        <div class="field"><label>TRANSACTION DATE</label><input id="transactionDate" type="date"></div>
+
+        <div class="field">
+          <label>YAKAP EMPANELMENT SLIP</label>
+          <select id="empanelmentSlip">
+            <option value="">Select</option>
+            <option value="YES">YES</option>
+            <option value="NO">NO</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="gray" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="green" id="saveButton">Save Record</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const API_URL =
+  'https://script.google.com/macros/s/AKfycbwx_95fZJq5EtDEO5quxUKRIS6aPysIRSQUU5qaKIecTRgTuchGGjr6Yj3PhE5I8dNk/exec';
+
+let records = [];
+
+function showMessage(message, type) {
+  const el = document.getElementById('message');
+  el.textContent = message;
+  el.className = type;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 5000);
 }
 
-function formatRecordsSheet_(sh) {
-  sh.setFrozenRows(1);
-  sh.getRange(1, 1, 1, CONFIG.HEADERS.length)
-    .setFontWeight('bold')
-    .setBackground('#17365d')
-    .setFontColor('#ffffff')
-    .setWrap(true);
+function apiGet(params) {
+  return new Promise((resolve, reject) => {
+    const callback = 'yakap_' + Date.now() + '_' +
+      Math.floor(Math.random() * 100000);
 
-  sh.getRange('A:A').setNumberFormat('@');
-  sh.getRange('I:I').setNumberFormat('@');
-  sh.getRange('F:F').setNumberFormat('yyyy-mm-dd');
-  sh.getRange('J:J').setNumberFormat('yyyy-mm-dd');
-  sh.autoResizeColumns(1, CONFIG.HEADERS.length);
+    const script = document.createElement('script');
+    const query = new URLSearchParams({
+      ...params,
+      callback: callback
+    });
+
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error('Request timed out. Check your internet connection.'));
+    }, 30000);
+
+    function cleanup() {
+      clearTimeout(timeout);
+      delete window[callback];
+      script.remove();
+    }
+
+    window[callback] = data => {
+      cleanup();
+
+      if (!data || !data.success) {
+        reject(new Error(data?.error || 'Request failed.'));
+      } else {
+        resolve(data);
+      }
+    };
+
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('Unable to connect to Apps Script API.'));
+    };
+
+    script.src = API_URL + '?' + query.toString();
+    document.body.appendChild(script);
+  });
 }
 
-function doGet(e) {
-  const params = e && e.parameter ? e.parameter : {};
-  const action = String(params.action || 'list').toLowerCase();
-  let result;
+async function loadData() {
+  const body = document.getElementById('recordsBody');
+  body.innerHTML = '<tr><td colspan="12">Loading records...</td></tr>';
 
   try {
-    assertAuthorized_();
+    const result = await apiGet({ action: 'list' });
+    records = result.records || [];
 
-    if (action === 'list') result = listRecords_();
-    else if (action === 'stats') result = getStats_();
-    else if (action === 'create') result = createRecord_(parsePayload_(params));
-    else if (action === 'update') result = updateRecord_(parsePayload_(params));
-    else if (action === 'delete') result = deleteRecord_(parsePayload_(params));
-    else throw new Error('Unknown action: ' + action);
+    renderTable();
+    await loadStats();
 
-    return output_(Object.assign({ success: true }, result), params.callback);
-  } catch (err) {
-    return output_({ success: false, error: err.message }, params.callback);
+  } catch (error) {
+    body.innerHTML = '<tr><td colspan="12">Unable to load records.</td></tr>';
+    showMessage(error.message, 'error');
   }
 }
 
-function doPost(e) {
-  const params = e && e.parameter ? e.parameter : {};
+async function loadStats() {
+  const result = await apiGet({ action: 'stats' });
+  const s = result.stats || {};
 
-  try {
-    assertAuthorized_();
-    const payload = JSON.parse(e.postData.contents || '{}');
-    const action = String(payload.action || '').toLowerCase();
-    let result;
+  setText('totalRecords', s.total || 0);
+  setText('pcuVerified', s.pcuVerified || 0);
+  setText('pcuFailed', s.pcuFailed || 0);
+  setText('pcuPending', s.pcuPending || 0);
+  setText('fpeYes', s.fpeYes || 0);
+  setText('fpeNo', s.fpeNo || 0);
+  setText('slipYes', s.slipYes || 0);
+  setText('slipNo', s.slipNo || 0);
+  setText('slipTotal', s.slipTotal || 0);
+  setText('withTransaction', s.withTransaction || 0);
 
-    if (action === 'create') result = createRecord_(payload.record || {});
-    else if (action === 'update') result = updateRecord_(payload.record || {});
-    else if (action === 'delete') result = deleteRecord_(payload.record || {});
-    else throw new Error('Unknown action.');
+  setText('summaryYes', s.slipYes || 0);
+  setText('summaryNo', s.slipNo || 0);
+  setText('summaryTotal', s.slipTotal || 0);
+}
 
-    return ContentService.createTextOutput(JSON.stringify(
-      Object.assign({ success: true }, result)
-    )).setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({
-      success: false,
-      error: err.message
-    })).setMimeType(ContentService.MimeType.JSON);
+function setText(id, value) {
+  document.getElementById(id).textContent = value;
+}
+
+function renderTable() {
+  const search = document.getElementById('searchBox').value.toLowerCase();
+  const slipFilter = document.getElementById('slipFilter').value;
+  const pcuFilter = document.getElementById('pcuFilter').value;
+
+  const filtered = records.filter(r => {
+    const text = [
+      r.pin, r.lastName, r.firstName, r.middleName,
+      r.suffix, r.transactionNumber
+    ].join(' ').toLowerCase();
+
+    const slip = String(r.empanelmentSlip || '').trim().toUpperCase();
+
+    const slipMatches =
+      !slipFilter ||
+      (slipFilter === 'BLANK' && slip !== 'YES' && slip !== 'NO') ||
+      slip === slipFilter;
+
+    const pcuMatches = !pcuFilter ||
+      String(r.pcu || '').trim().toUpperCase() === pcuFilter;
+
+    return text.includes(search) && slipMatches && pcuMatches;
+  });
+
+  const body = document.getElementById('recordsBody');
+
+  if (!filtered.length) {
+    body.innerHTML = '<tr><td colspan="12">No records found.</td></tr>';
+  } else {
+    body.innerHTML = filtered.map(r => `
+      <tr>
+        <td>${esc(r.pin)}</td>
+        <td>${esc(r.lastName)}</td>
+        <td>${esc(r.firstName)}</td>
+        <td>${esc(r.middleName)}</td>
+        <td>${esc(r.suffix)}</td>
+        <td>${esc(r.birthdate)}</td>
+        <td>${statusHTML(r.pcu)}</td>
+        <td>${statusHTML(r.fpe)}</td>
+        <td>${esc(r.transactionNumber)}</td>
+        <td>${esc(r.transactionDate)}</td>
+        <td>${statusHTML(r.empanelmentSlip)}</td>
+        <td class="no-print">
+          <div class="actions">
+            <button onclick="editRecord(${Number(r.rowNumber)})">Edit</button>
+            <button class="red" onclick="deleteRecord(${Number(r.rowNumber)})">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
   }
+
+  setText(
+    'recordCount',
+    filtered.length + ' displayed / ' + records.length + ' total records'
+  );
 }
 
-function output_(data, callback) {
-  const json = JSON.stringify(data);
-  if (callback && /^[a-zA-Z_$][\w$]*$/.test(callback)) {
-    return ContentService.createTextOutput(callback + '(' + json + ');')
-      .setMimeType(ContentService.MimeType.JAVASCRIPT);
-  }
-  return ContentService.createTextOutput(json)
-    .setMimeType(ContentService.MimeType.JSON);
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[ch]);
 }
 
-function parsePayload_(params) {
-  if (params.data) return JSON.parse(params.data);
-  return params;
-}
-
-function assertAuthorized_() {
-  const ss = getSS_();
-  const settings = ss.getSheetByName(CONFIG.SETTINGS_SHEET);
-  if (!settings) return;
-
-  const domain = String(settings.getRange('B4').getDisplayValue() || '')
-    .trim().toLowerCase();
-
-  if (!domain) return;
-
-  const email = String(Session.getActiveUser().getEmail() || '').toLowerCase();
-  if (!email || !email.endsWith('@' + domain)) {
-    throw new Error('You are not authorized to access this system.');
-  }
-}
-
-function getRecordsSheet_() {
-  const sh = getSS_().getSheetByName(CONFIG.RECORDS_SHEET);
-  if (!sh) throw new Error('RECORDS sheet not found. Run setupYakapMonitoring() first.');
-  return sh;
-}
-
-function listRecords_() {
-  const sh = getRecordsSheet_();
-  const values = sh.getDataRange().getValues();
-  if (values.length <= 1) return { records: [] };
-
-  const records = values.slice(1).map((r, i) => rowToObject_(r, i + 2));
-  return { records: records.filter(r => r.pin || r.lastName || r.firstName) };
-}
-
-function rowToObject_(r, rowNumber) {
-  return {
-    rowNumber: rowNumber,
-    pin: String(r[0] || ''),
-    lastName: String(r[1] || ''),
-    firstName: String(r[2] || ''),
-    middleName: String(r[3] || ''),
-    suffix: String(r[4] || ''),
-    birthdate: dateValue_(r[5]),
-    pcu: String(r[6] || ''),
-    fpe: String(r[7] || ''),
-    transactionNumber: String(r[8] || ''),
-    transactionDate: dateValue_(r[9]),
-    empanelmentSlip: String(r[10] || '')
-  };
-}
-
-function dateValue_(value) {
-  if (!value) return '';
-  if (value instanceof Date) {
-    return Utilities.formatDate(value, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  }
-  return String(value);
-}
-
-function objectToRow_(x) {
-  return [
-    clean_(x.pin),
-    clean_(x.lastName),
-    clean_(x.firstName),
-    clean_(x.middleName),
-    clean_(x.suffix),
-    clean_(x.birthdate),
-    clean_(x.pcu).toUpperCase(),
-    clean_(x.fpe).toUpperCase(),
-    clean_(x.transactionNumber),
-    clean_(x.transactionDate),
-    normalizeYesNo_(x.empanelmentSlip)
-  ];
-}
-
-function normalizeYesNo_(value) {
+function statusHTML(value) {
   const v = String(value || '').trim().toUpperCase();
-  return v === 'YES' || v === 'NO' ? v : '';
-}
 
-function createRecord_(x) {
-  validate_(x);
-  const sh = getRecordsSheet_();
-  const row = objectToRow_(x);
-
-  if (findRow_(clean_(x.pin))) {
-    throw new Error('This PIN already exists.');
+  if (!v || v === 'SELECT') {
+    return '<span class="status empty">—</span>';
   }
 
-  sh.appendRow(row);
-  return { message: 'Record added successfully.' };
-}
-
-function updateRecord_(x) {
-  validate_(x);
-
-  const sh = getRecordsSheet_();
-  const originalPin = clean_(x.originalPin || x.pin);
-  const rowNumber = Number(x.rowNumber) || findRow_(originalPin);
-
-  if (!rowNumber || rowNumber < 2) {
-    throw new Error('Record not found. Check the PIN or row number.');
+  if (v === 'YES' || v === 'VERIFIED') {
+    return '<span class="status yes">' + esc(v) + '</span>';
   }
 
-  const newPin = clean_(x.pin);
-  const existingRow = findRow_(newPin);
-
-  if (existingRow && existingRow !== rowNumber) {
-    throw new Error('Another record already uses this PIN.');
+  if (v === 'NO' || v === 'FAILED') {
+    return '<span class="status no">' + esc(v) + '</span>';
   }
 
-  sh.getRange(rowNumber, 1, 1, CONFIG.HEADERS.length)
-    .setValues([objectToRow_(x)]);
-
-  return { message: 'Record updated successfully.' };
+  return '<span class="status pending">' + esc(v) + '</span>';
 }
 
-function deleteRecord_(x) {
-  const sh = getRecordsSheet_();
-  const rowNumber = Number(x.rowNumber) || findRow_(clean_(x.pin));
-
-  if (!rowNumber || rowNumber < 2) throw new Error('Record not found.');
-
-  sh.deleteRow(rowNumber);
-  return { message: 'Record deleted successfully.' };
+function openAdd() {
+  document.getElementById('recordForm').reset();
+  setText('modalTitle', 'Add Beneficiary');
+  document.getElementById('rowNumber').value = '';
+  document.getElementById('recordModal').style.display = 'block';
 }
 
-function findRow_(pin) {
-  if (!pin) return 0;
+function editRecord(rowNumber) {
+  const r = records.find(x => Number(x.rowNumber) === Number(rowNumber));
+  if (!r) return showMessage('Record not found.', 'error');
 
-  const sh = getRecordsSheet_();
-  const lastRow = sh.getLastRow();
-  if (lastRow < 2) return 0;
+  document.getElementById('recordForm').reset();
+  setText('modalTitle', 'Edit Beneficiary');
 
-  const found = sh.getRange(2, 1, lastRow - 1, 1)
-    .createTextFinder(pin)
-    .matchEntireCell(true)
-    .findNext();
+  const fields = [
+    'pin', 'lastName', 'firstName', 'middleName', 'suffix',
+    'birthdate', 'pcu', 'fpe', 'transactionNumber',
+    'transactionDate', 'empanelmentSlip'
+  ];
 
-  return found ? found.getRow() : 0;
+  fields.forEach(field => {
+    document.getElementById(field).value = r[field] || '';
+  });
+
+  document.getElementById('rowNumber').value = r.rowNumber;
+  document.getElementById('recordModal').style.display = 'block';
 }
 
-function validate_(x) {
-  if (!clean_(x.pin)) throw new Error('PIN is required.');
-  if (!clean_(x.lastName)) throw new Error('Last Name is required.');
-  if (!clean_(x.firstName)) throw new Error('First Name is required.');
+function closeModal() {
+  document.getElementById('recordModal').style.display = 'none';
+}
 
-  const pcu = clean_(x.pcu).toUpperCase();
-  if (pcu && !['VERIFIED', 'FAILED', 'PENDING'].includes(pcu)) {
-    throw new Error('PCU STATUS must be VERIFIED, FAILED, or PENDING.');
+function getFormRecord() {
+  const fields = [
+    'pin', 'lastName', 'firstName', 'middleName', 'suffix',
+    'birthdate', 'pcu', 'fpe', 'transactionNumber',
+    'transactionDate', 'empanelmentSlip'
+  ];
+
+  const record = {};
+
+  fields.forEach(field => {
+    record[field] = document.getElementById(field).value.trim();
+  });
+
+  record.rowNumber = document.getElementById('rowNumber').value;
+  return record;
+}
+
+async function saveRecord(event) {
+  event.preventDefault();
+
+  const record = getFormRecord();
+  const isEdit = Boolean(record.rowNumber);
+  const button = document.getElementById('saveButton');
+
+  button.disabled = true;
+  button.textContent = 'Saving...';
+
+  try {
+    await apiGet({
+      action: isEdit ? 'update' : 'create',
+      data: JSON.stringify(record)
+    });
+
+    closeModal();
+    showMessage(isEdit ? 'Record updated.' : 'Record added.', 'success');
+    await loadData();
+
+  } catch (error) {
+    showMessage(error.message, 'error');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Save Record';
+  }
+}
+
+async function deleteRecord(rowNumber) {
+  const r = records.find(x => Number(x.rowNumber) === Number(rowNumber));
+  if (!r) return;
+
+  if (!confirm('Delete this beneficiary record? This cannot be undone.')) return;
+
+  try {
+    await apiGet({
+      action: 'delete',
+      data: JSON.stringify({ rowNumber: r.rowNumber })
+    });
+
+    showMessage('Record deleted successfully.', 'success');
+    await loadData();
+
+  } catch (error) {
+    showMessage(error.message, 'error');
+  }
+}
+
+function exportCSV() {
+  if (!records.length) {
+    showMessage('No records to export.', 'error');
+    return;
   }
 
-  const fpe = clean_(x.fpe).toUpperCase();
-  if (fpe && !['YES', 'NO', 'OTHER'].includes(fpe)) {
-    throw new Error('FPE must be YES, NO, or OTHER.');
-  }
+  const headers = [
+    'PIN', 'Last Name', 'First Name', 'Middle Name', 'Suffix',
+    'Date of Birth', 'PCU STATUS', 'FPE', 'TRANSACTION NUMBER',
+    'TRANSACTION DATE', 'YAKAP EMPANELMENT SLIP'
+  ];
 
-  const slip = clean_(x.empanelmentSlip).toUpperCase();
-  if (slip && !['YES', 'NO', 'SELECT'].includes(slip)) {
-    throw new Error('YAKAP EMPANELMENT SLIP must be YES or NO.');
-  }
+  const rows = records.map(r => [
+    r.pin, r.lastName, r.firstName, r.middleName, r.suffix,
+    r.birthdate, r.pcu, r.fpe, r.transactionNumber,
+    r.transactionDate, r.empanelmentSlip
+  ]);
+
+  const csv = [headers, ...rows].map(row =>
+    row.map(value =>
+      '"' + String(value || '').replace(/"/g, '""') + '"'
+    ).join(',')
+  ).join('\r\n');
+
+  const blob = new Blob(['\ufeff' + csv], {
+    type: 'text/csv;charset=utf-8;'
+  });
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+
+  a.href = url;
+  a.download = 'YAKAP_MONITORING_RECORDS.csv';
+  a.click();
+
+  URL.revokeObjectURL(url);
 }
 
-function clean_(value) {
-  return String(value == null ? '' : value).trim();
-}
-
-function getStats_() {
-  const records = listRecords_().records;
-  const settings = getSS_().getSheetByName(CONFIG.SETTINGS_SHEET);
-  const target = settings ? Number(settings.getRange('B2').getValue()) || 0 : 0;
-
-  const count = (field, value) => records.filter(r =>
-    String(r[field] || '').trim().toUpperCase() === value
-  ).length;
-
-  // Only explicit YES and NO values are included.
-  // Blank, SELECT, and every other value are excluded.
-  const slipYes = count('empanelmentSlip', 'YES');
-  const slipNo = count('empanelmentSlip', 'NO');
-  const slipTotal = slipYes + slipNo;
-
-  const total = records.length;
-
-  return {
-    stats: {
-      total: total,
-      target: target,
-      percentage: target ? Math.round(total / target * 100) : 0,
-      pcuVerified: count('pcu', 'VERIFIED'),
-      pcuFailed: count('pcu', 'FAILED'),
-      pcuPending: count('pcu', 'PENDING'),
-      fpeYes: count('fpe', 'YES'),
-      fpeNo: count('fpe', 'NO'),
-      fpeOther: count('fpe', 'OTHER'),
-      slipYes: slipYes,
-      slipNo: slipNo,
-      slipTotal: slipTotal,
-      withTransaction: records.filter(r => r.transactionNumber.trim()).length
-    }
-  };
-}
+loadData();
+</script>
+</body>
+</html>
